@@ -29,4 +29,13 @@ public interface MovementStrategy {
     default List<Waypoint> getDebugPath() {
         return Collections.emptyList();
     }
+
+    /**
+     * Cho biết quái vật đã phát hiện mục tiêu và được phép tấn công hay chưa.
+     *
+     * @return {@code true} nếu đã phát hiện mục tiêu (mặc định {@code true})
+     */
+    default boolean isAggroed() {
+        return true;
+    }
 }

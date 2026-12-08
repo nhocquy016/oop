@@ -3,8 +3,10 @@ package monsters;
 import core.MonsterContext;
 import core.Waypoint;
 import data.MonsterType;
+import data.SpawnZone;
 import entities.BurnEffect;
 import entities.CircleObstacle;
+import entities.GuardZoneMovement;
 import entities.Monster;
 import entities.MonsterFactory;
 import entities.Obstacle;
@@ -22,8 +24,10 @@ import java.awt.event.KeyEvent;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Iterator;
 import java.util.List;
+import java.util.Random;
 import javax.swing.JFrame;
 import javax.swing.JPanel;
 import javax.swing.SwingUtilities;
@@ -41,6 +45,7 @@ import ui.MonsterRenderer;
  *   <li>Di chuyển chuột: điều khiển vị trí Player giả lập (có hitbox tròn bán kính 14px).</li>
  *   <li>Phím {@code 1..5}: sinh Chaser / Runner / Tank / Ranged / Frost Boss ở rìa màn hình.</li>
  *   <li>Phím {@code C}: sinh chùm 6 quái bên trong hốc tường chữ U để xem chúng tự tách nhau và chạy vòng ra ngoài!</li>
+ *   <li>Phím {@code Z}: sinh thêm một bãi quái canh khu vực ({@link SpawnZone} + {@link GuardZoneMovement}) tại góc trên trái.</li>
  *   <li>Phím {@code A}: bật/tắt chế độ tự động sinh quái theo Wave ({@link WaveSpawner}).</li>
  *   <li>Phím {@code P}: bật/tắt hiển thị đường tìm đường A* (các đường nét mảnh màu xanh băng).</li>
  *   <li>Phím {@code SPACE}: tung đòn AoE gây 45 sát thương lên quái gần chuột (dùng để test Boss Phase 2).</li>
@@ -52,8 +57,8 @@ import ui.MonsterRenderer;
  */
 public class MonsterSandboxDemo implements MonsterContext {
 
-    private static final int WIDTH = 960;
-    private static final int HEIGHT = 540;
+    private static final int WIDTH = 1080;
+    private static final int HEIGHT = 720;
     private static final double PLAYFIELD_TOP = 58.0;
     private static final double PLAYER_RADIUS = 14.0;
 
@@ -85,12 +90,29 @@ public class MonsterSandboxDemo implements MonsterContext {
     }
 
     private final MonsterRenderer renderer = new MonsterRenderer();
-    private final WaveSpawner waveSpawner = new WaveSpawner();
+    private final WaveSpawner waveSpawner = new WaveSpawner(null, createDefaultZones(), new Random());
     private final List<Monster> monsters = new ArrayList<>();
     private final List<Monster> pendingSpawns = new ArrayList<>();
     private final List<Obstacle> obstacles = new ArrayList<>();
     private final List<DemoProjectile> projectiles = new ArrayList<>();
     private final SandboxPanel panel;
+
+    private static List<SpawnZone> createDefaultZones() {
+        return Arrays.asList(
+                SpawnZone.builder("NorthGuardCamp", 105.0, 120.0, 45.0)
+                        .aggroRadius(165.0)
+                        .triggerWave(1)
+                        .add(MonsterType.CHASER, 2)
+                        .add(MonsterType.RANGED, 1)
+                        .build(),
+                SpawnZone.builder("SouthEastCamp", 830.0, 420.0, 55.0)
+                        .aggroRadius(180.0)
+                        .triggerWave(1)
+                        .add(MonsterType.RUNNER, 2)
+                        .add(MonsterType.TANK, 1)
+                        .build()
+        );
+    }
 
     private double playerX = WIDTH / 2.0 + 90.0;
     private double playerY = HEIGHT / 2.0 + 20.0;
@@ -174,6 +196,16 @@ public class MonsterSandboxDemo implements MonsterContext {
                 break;
             case KeyEvent.VK_C:
                 spawnCluster(195.0, 275.0, 6);
+                break;
+            case KeyEvent.VK_Z:
+                monsters.addAll(waveSpawner.spawnZone(
+                        SpawnZone.builder("ManualCamp", 110.0, 440.0, 48.0)
+                                .aggroRadius(165.0)
+                                .add(MonsterType.CHASER, 2)
+                                .add(MonsterType.RANGED, 1)
+                                .build(),
+                        this
+                ));
                 break;
             case KeyEvent.VK_P:
                 showPaths = !showPaths;
@@ -346,7 +378,7 @@ public class MonsterSandboxDemo implements MonsterContext {
         g.setFont(new Font(Font.SANS_SERIF, Font.PLAIN, 11));
         g.setColor(new Color(203, 213, 225));
         g.drawString(
-                "Mouse: Player | [1..5]: Spawn | [C]: U-Trap Cluster | [A]: AutoWave | [P]: A* | [SPACE]: AoE 45 | [F]: Slow | [B]: Burn | [W]: NextWave | [R]: Reset",
+                "Mouse: Player | [1..5]: Spawn | [C]: U-Trap | [Z]: GuardZone | [A]: AutoWave | [P]: A*/Aggro | [SPACE]: AoE 45 | [F]: Slow | [B]: Burn | [W]: Wave+ | [R]: Reset",
                 20, 47);
     }
 
@@ -355,6 +387,16 @@ public class MonsterSandboxDemo implements MonsterContext {
         for (Monster m : monsters) {
             if (!m.isAlive() || m.getMovementStrategy() == null) {
                 continue;
+            }
+            if (m.getMovementStrategy() instanceof GuardZoneMovement) {
+                GuardZoneMovement guard = (GuardZoneMovement) m.getMovementStrategy();
+                if (!guard.isAggroed()) {
+                    int ar = (int) Math.round(guard.getAggroRadius());
+                    int mx = (int) Math.round(m.getX());
+                    int my = (int) Math.round(m.getY());
+                    g.setColor(new Color(250, 204, 21, 55));
+                    g.drawOval(mx - ar, my - ar, ar * 2, ar * 2);
+                }
             }
             List<Waypoint> path = m.getMovementStrategy().getDebugPath();
             if (path.isEmpty()) {

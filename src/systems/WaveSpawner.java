@@ -4,20 +4,25 @@ import core.MonsterContext;
 import core.Waypoint;
 import data.MonsterStats;
 import data.MonsterType;
+import data.SpawnZone;
 import data.WaveConfig;
+import entities.GuardZoneMovement;
 import entities.Monster;
 import entities.MonsterFactory;
 import entities.Obstacle;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Random;
+import java.util.Set;
 
 /**
  * Hệ thống điều phối sinh quái vật theo đợt (Wave Spawner): theo dõi thời gian sinh tồn để
  * chuyển Wave theo {@link WaveConfig}, sinh quái định kỳ dưới ngưỡng {@code maxAlive},
- * sinh Boss đúng 1 lần mỗi Wave có Boss, chọn tọa độ an toàn tránh đè Player/vật cản,
- * và hỗ trợ {@link #reset()} khi bắt đầu lượt chơi mới.
+ * sinh Boss đúng 1 lần mỗi Wave có Boss, hỗ trợ sinh quái số lượng cố định theo {@link SpawnZone},
+ * chọn tọa độ an toàn tránh đè Player/vật cản và hỗ trợ {@link #reset()} khi bắt đầu lượt mới.
  */
 public class WaveSpawner {
 
@@ -27,6 +32,8 @@ public class WaveSpawner {
     private static final int MAX_SPAWN_ATTEMPTS = 24;
 
     private final List<WaveConfig> customSchedule;
+    private final List<SpawnZone> spawnZones;
+    private final Set<Integer> triggeredZoneIndices = new HashSet<>();
     private final Random random;
 
     private int currentWave;
@@ -34,25 +41,40 @@ public class WaveSpawner {
     private double totalElapsedTime;
     private double spawnTimer;
     private boolean bossSpawnedForCurrentWave;
+    private boolean continuousSpawningEnabled = true;
 
     /**
      * Constructor mặc định cho gameplay thật: dùng lịch {@link WaveConfig#forWave(int)}
-     * và bộ sinh số ngẫu nhiên mới cho mỗi lượt chơi roguelike.
+     * và bộ sinh số ngẫu nhiên mới cho mỗi lượt chơi.
      */
     public WaveSpawner() {
-        this(null, new Random());
+        this(null, null, new Random());
     }
 
     /**
-     * Constructor cho phép truyền lịch Wave tùy chỉnh và/hoặc {@link Random} có seed cố định để test.
+     * Constructor cho phép truyền lịch Wave tùy chỉnh và/hoặc {@link Random}.
      *
      * @param customSchedule danh sách Wave định nghĩa sẵn (truyền {@code null} để dùng mặc định)
      * @param random         bộ sinh số ngẫu nhiên
      */
     public WaveSpawner(List<WaveConfig> customSchedule, Random random) {
+        this(customSchedule, null, random);
+    }
+
+    /**
+     * Constructor đầy đủ hỗ trợ cả lịch Wave lẫn các khu vực sinh quái cố định ({@link SpawnZone}).
+     *
+     * @param customSchedule danh sách Wave định nghĩa sẵn (truyền {@code null} để dùng mặc định)
+     * @param spawnZones     danh sách khu vực sinh quái cố định trên map (truyền {@code null} nếu không dùng)
+     * @param random         bộ sinh số ngẫu nhiên
+     */
+    public WaveSpawner(List<WaveConfig> customSchedule, List<SpawnZone> spawnZones, Random random) {
         this.customSchedule = (customSchedule == null || customSchedule.isEmpty())
                 ? Collections.emptyList()
                 : Collections.unmodifiableList(new ArrayList<>(customSchedule));
+        this.spawnZones = (spawnZones == null || spawnZones.isEmpty())
+                ? Collections.emptyList()
+                : Collections.unmodifiableList(new ArrayList<>(spawnZones));
         this.random = (random != null) ? random : new Random();
         reset();
     }
@@ -66,6 +88,7 @@ public class WaveSpawner {
         this.totalElapsedTime = 0.0;
         this.spawnTimer = 0.0;
         this.bossSpawnedForCurrentWave = false;
+        this.triggeredZoneIndices.clear();
     }
 
     /**
@@ -98,22 +121,35 @@ public class WaveSpawner {
 
         List<Monster> spawned = new ArrayList<>();
 
+        // 0. Sinh quái số lượng cố định cho từng khu vực (SpawnZone) đến lượt kích hoạt
+        for (int i = 0; i < spawnZones.size(); i++) {
+            if (!triggeredZoneIndices.contains(i)) {
+                SpawnZone zone = spawnZones.get(i);
+                if (zone.getTriggerWave() <= currentWave) {
+                    triggeredZoneIndices.add(i);
+                    spawned.addAll(spawnZone(zone, ctx));
+                }
+            }
+        }
+
         // 1. Sinh Boss nếu Wave hiện tại có cấu hình Boss và chưa sinh
-        if (config.getBossType() != null && !bossSpawnedForCurrentWave) {
+        if (continuousSpawningEnabled && config.getBossType() != null && !bossSpawnedForCurrentWave) {
             Monster boss = spawnMonster(config.getBossType(), ctx);
             spawned.add(boss);
             bossSpawnedForCurrentWave = true;
         }
 
         // 2. Sinh quái thường theo chu kỳ spawnIntervalSeconds (nếu chưa chạm ngưỡng maxAlive)
-        spawnTimer -= dt;
-        if (spawnTimer <= 0.0) {
-            int aliveCount = countAlive(currentEnemies) + spawned.size();
-            if (aliveCount < config.getMaxAlive()) {
-                MonsterType chosen = config.pickRandomType(random);
-                spawned.add(spawnMonster(chosen, ctx));
+        if (continuousSpawningEnabled) {
+            spawnTimer -= dt;
+            if (spawnTimer <= 0.0) {
+                int aliveCount = countAlive(currentEnemies) + spawned.size();
+                if (aliveCount < config.getMaxAlive()) {
+                    MonsterType chosen = config.pickRandomType(random);
+                    spawned.add(spawnMonster(chosen, ctx));
+                }
+                spawnTimer = config.getSpawnIntervalSeconds();
             }
-            spawnTimer = config.getSpawnIntervalSeconds();
         }
 
         return spawned;
@@ -142,6 +178,92 @@ public class WaveSpawner {
         double radius = MonsterStats.defaultsFor(type).getRadius();
         Waypoint pos = findSafeSpawnPosition(radius, ctx);
         return MonsterFactory.create(type, pos.getX(), pos.getY(), currentWave);
+    }
+
+    /**
+     * Sinh toàn bộ số lượng quái cố định thuộc một khu vực {@link SpawnZone} trên bản đồ
+     * và gắn {@link GuardZoneMovement} để quái đứng canh cho đến khi nhân vật tới gần.
+     *
+     * @param zone khu vực sinh quái cần kích hoạt
+     * @param ctx  ngữ cảnh thế giới
+     * @return danh sách các quái vật đã đặt trong khu vực đó
+     */
+    public List<Monster> spawnZone(SpawnZone zone, MonsterContext ctx) {
+        if (zone == null || ctx == null) {
+            return Collections.emptyList();
+        }
+
+        List<Monster> zoneMonsters = new ArrayList<>();
+        for (Map.Entry<MonsterType, Integer> entry : zone.getQuotas().entrySet()) {
+            MonsterType type = entry.getKey();
+            int count = entry.getValue();
+            double radius = MonsterStats.defaultsFor(type).getRadius();
+
+            for (int i = 0; i < count; i++) {
+                Waypoint pos = findSafePositionInZone(zone, radius, ctx);
+                Monster monster = MonsterFactory.create(type, pos.getX(), pos.getY(), currentWave);
+                monster.setMovementStrategy(new GuardZoneMovement(
+                        pos.getX(),
+                        pos.getY(),
+                        zone.getAggroRadius(),
+                        zone.getLeashRadius(),
+                        false,
+                        monster.getMovementStrategy()
+                ));
+                zoneMonsters.add(monster);
+            }
+        }
+        return zoneMonsters;
+    }
+
+    /**
+     * Tìm tọa độ hợp lệ bên trong hình tròn khu vực {@code zone} (tránh đè tường và nhân vật).
+     */
+    public Waypoint findSafePositionInZone(SpawnZone zone, double monsterRadius, MonsterContext ctx) {
+        boolean hasBounds = ctx.getWorldMaxX() > ctx.getWorldMinX() && ctx.getWorldMaxY() > ctx.getWorldMinY();
+        double minX = ctx.getWorldMinX() + monsterRadius + 2.0;
+        double maxX = ctx.getWorldMaxX() - monsterRadius - 2.0;
+        double minY = ctx.getWorldMinY() + monsterRadius + 2.0;
+        double maxY = ctx.getWorldMaxY() - monsterRadius - 2.0;
+
+        double usableRadius = Math.max(0.0, zone.getZoneRadius() - monsterRadius);
+        double minFromPlayer = ctx.getTargetRadius() + monsterRadius + 16.0;
+        Iterable<? extends Obstacle> obstacles = ctx.getObstacles();
+
+        double fallbackX = zone.getCenterX();
+        double fallbackY = zone.getCenterY();
+        if (hasBounds) {
+            if (maxX >= minX) {
+                fallbackX = Math.max(minX, Math.min(maxX, fallbackX));
+            }
+            if (maxY >= minY) {
+                fallbackY = Math.max(minY, Math.min(maxY, fallbackY));
+            }
+        }
+
+        for (int attempt = 0; attempt < MAX_SPAWN_ATTEMPTS; attempt++) {
+            double angle = random.nextDouble() * Math.PI * 2.0;
+            double dist = Math.sqrt(random.nextDouble()) * usableRadius;
+            double cx = zone.getCenterX() + Math.cos(angle) * dist;
+            double cy = zone.getCenterY() + Math.sin(angle) * dist;
+
+            if (hasBounds) {
+                if (maxX >= minX) {
+                    cx = Math.max(minX, Math.min(maxX, cx));
+                }
+                if (maxY >= minY) {
+                    cy = Math.max(minY, Math.min(maxY, cy));
+                }
+            }
+
+            if (Math.hypot(cx - ctx.getTargetX(), cy - ctx.getTargetY()) < minFromPlayer) {
+                continue;
+            }
+            if (isClearOfObstacles(cx, cy, monsterRadius + 2.0, obstacles)) {
+                return new Waypoint(cx, cy);
+            }
+        }
+        return new Waypoint(fallbackX, fallbackY);
     }
 
     /**
@@ -269,5 +391,17 @@ public class WaveSpawner {
 
     public boolean isBossSpawnedForCurrentWave() {
         return bossSpawnedForCurrentWave;
+    }
+
+    public boolean isContinuousSpawningEnabled() {
+        return continuousSpawningEnabled;
+    }
+
+    /**
+     * Bật/tắt chế độ sinh quái liên tục theo chu kỳ (nếu đặt {@code false}, {@link WaveSpawner}
+     * chỉ sinh quái theo các khu vực {@link SpawnZone} đã khai báo).
+     */
+    public void setContinuousSpawningEnabled(boolean continuousSpawningEnabled) {
+        this.continuousSpawningEnabled = continuousSpawningEnabled;
     }
 }

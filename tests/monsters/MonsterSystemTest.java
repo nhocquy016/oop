@@ -4,10 +4,12 @@ import core.MonsterContext;
 import core.Waypoint;
 import data.MonsterStats;
 import data.MonsterType;
+import data.SpawnZone;
 import data.WaveConfig;
 import entities.BossMonster;
 import entities.BurnEffect;
 import entities.CircleObstacle;
+import entities.GuardZoneMovement;
 import entities.Monster;
 import entities.MonsterFactory;
 import entities.Obstacle;
@@ -16,6 +18,7 @@ import entities.SlowEffect;
 import java.awt.Graphics2D;
 import java.awt.image.BufferedImage;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Random;
 import systems.AStarPathfinder;
@@ -181,7 +184,10 @@ public class MonsterSystemTest {
         testWaveSpawnerSafePlacementAndMaxAlive();
         testWaveProgressionAndBossSpawn();
         testWaveSpawnerResetAndRoguelikeVariance();
-        System.out.println("ALL 18 MONSTER SYSTEM TESTS PASSED!");
+        testSpawnZoneExactQuantitiesAndObstacleClearance();
+        testGuardZoneAggroAndAttackGating();
+        testGuardZoneLeashAndResetRearmsZones();
+        System.out.println("ALL 21 MONSTER SYSTEM TESTS PASSED!");
     }
 
     private static void testFactoryAndWaveScaling() {
@@ -671,6 +677,140 @@ public class MonsterSystemTest {
         assertTrue(Math.hypot(run2.get(0).getX() - run1.get(0).getX(), run2.get(0).getY() - run1.get(0).getY()) > 1e-3,
                 "Luot choi moi roguelike phai sinh vi tri ngau nhien khac luot truoc");
         System.out.println("[PASS] 18. WaveSpawner reset() & roguelike run variance");
+    }
+
+    private static void testSpawnZoneExactQuantitiesAndObstacleClearance() {
+        MockMonsterContext ctx = new MockMonsterContext();
+        ctx.worldMinX = 0.0;
+        ctx.worldMinY = 0.0;
+        ctx.worldMaxX = 960.0;
+        ctx.worldMaxY = 540.0;
+        ctx.targetX = 800.0;
+        ctx.targetY = 450.0;
+        ctx.targetRadius = 14.0;
+
+        RectObstacle campWall = new RectObstacle(155.0, 120.0, 40.0, 90.0);
+        ctx.obstacles.add(campWall);
+
+        SpawnZone zone = SpawnZone.builder("NorthCamp", 160.0, 160.0, 95.0)
+                .aggroRadius(180.0)
+                .triggerWave(1)
+                .add(MonsterType.CHASER, 3)
+                .add(MonsterType.TANK, 1)
+                .add(MonsterType.RANGED, 2)
+                .build();
+
+        WaveSpawner spawner = new WaveSpawner(null, Collections.singletonList(zone), new Random(123L));
+        spawner.setContinuousSpawningEnabled(false);
+
+        List<Monster> spawned = spawner.update(0.1, new ArrayList<>(), ctx);
+        int chasers = 0;
+        int tanks = 0;
+        int ranged = 0;
+        for (Monster m : spawned) {
+            assertTrue(!campWall.overlaps(m), "Quai trong SpawnZone khong duoc de len tuong");
+            assertTrue(m.getMovementStrategy() instanceof GuardZoneMovement,
+                    "Quai tu SpawnZone phai mang GuardZoneMovement");
+            assertTrue(!m.getMovementStrategy().isAggroed(),
+                    "Khi Player o xa, quai canh khu vuc chua duoc aggro");
+            if (m.getType() == MonsterType.CHASER) {
+                chasers++;
+            } else if (m.getType() == MonsterType.TANK) {
+                tanks++;
+            } else if (m.getType() == MonsterType.RANGED) {
+                ranged++;
+            }
+        }
+        assertTrue(spawned.size() == 6 && chasers == 3 && tanks == 1 && ranged == 2,
+                "SpawnZone phai sinh dung so luong 3 CHASER, 1 TANK, 2 RANGED");
+
+        // Gọi update thêm lần nữa trong cùng Wave -> không được sinh trùng lặp lại khu vực đã sinh
+        List<Monster> secondTick = spawner.update(0.1, spawned, ctx);
+        assertTrue(secondTick.isEmpty(), "Khu vuc da sinh roi khong duoc sinh lap lai");
+        System.out.println("[PASS] 19. SpawnZone exact quantities & obstacle clearance");
+    }
+
+    private static void testGuardZoneAggroAndAttackGating() {
+        MockMonsterContext ctx = new MockMonsterContext();
+        ctx.targetX = 500.0;
+        ctx.targetY = 100.0;
+        ctx.targetRadius = 14.0;
+
+        // Thử với RANGED (attackRange=260) nhưng aggroRadius=150: ở khoảng cách 400 và 200 chưa aggro -> không bắn
+        Monster rangedGuard = MonsterFactory.create(MonsterType.RANGED, 100.0, 100.0, 1);
+        rangedGuard.setMovementStrategy(new GuardZoneMovement(100.0, 100.0, 150.0, rangedGuard.getMovementStrategy()));
+        ctx.monsters.add(rangedGuard);
+
+        // Player đứng ở x=300 (cách 200px, trong tầm 260 của Ranged nhưng NGOÀI aggroRadius=150)
+        ctx.targetX = 300.0;
+        for (int i = 0; i < 10; i++) {
+            rangedGuard.update(0.1, ctx);
+        }
+        assertTrue(!rangedGuard.getMovementStrategy().isAggroed(), "Ngoai aggroRadius quai van dang dung cho");
+        assertClose(rangedGuard.getX(), 100.0, 1e-6, "Chua aggro quai khong duoc di chuyen khoi chot");
+        assertTrue(ctx.projectiles.isEmpty(), "Chua aggro Ranged khong duoc ban len Player");
+
+        // Player bước vào x=220 (cách 120px <= aggroRadius 150) -> quái tỉnh giấc và bắn
+        ctx.targetX = 220.0;
+        rangedGuard.update(0.1, ctx);
+        assertTrue(rangedGuard.getMovementStrategy().isAggroed(), "Player vao aggroRadius quai phai tinh giac");
+        assertTrue(ctx.projectiles.size() >= 1, "Sau khi aggro Ranged phai ban ve phia Player");
+
+        // Kiểm tra thêm: Chaser đứng canh bị bắn từ xa (mất máu) dù Player ngoài aggroRadius vẫn phải tỉnh giấc!
+        MockMonsterContext farCtx = new MockMonsterContext();
+        farCtx.targetX = 600.0;
+        farCtx.targetY = 100.0;
+        Monster chaserGuard = MonsterFactory.create(MonsterType.CHASER, 100.0, 100.0, 1);
+        chaserGuard.setMovementStrategy(new GuardZoneMovement(100.0, 100.0, 120.0, chaserGuard.getMovementStrategy()));
+        chaserGuard.takeDamage(10.0, farCtx);
+        chaserGuard.update(0.1, farCtx);
+        assertTrue(chaserGuard.getMovementStrategy().isAggroed(), "Quai canh bi danh tu xa phai tinh giac duoi theo");
+        assertTrue(chaserGuard.getX() > 100.0, "Sau khi tinh giac phai di chuyen ve phia ke tan cong");
+        System.out.println("[PASS] 20. GuardZoneMovement aggro & attack gating");
+    }
+
+    private static void testGuardZoneLeashAndResetRearmsZones() {
+        MockMonsterContext ctx = new MockMonsterContext();
+        ctx.worldMinX = 0.0;
+        ctx.worldMinY = 0.0;
+        ctx.worldMaxX = 960.0;
+        ctx.worldMaxY = 540.0;
+        ctx.targetX = 180.0;
+        ctx.targetY = 100.0;
+        ctx.targetRadius = 14.0;
+
+        Monster chaserGuard = MonsterFactory.create(MonsterType.CHASER, 100.0, 100.0, 1);
+        chaserGuard.setMovementStrategy(
+                new GuardZoneMovement(100.0, 100.0, 120.0, 220.0, false, chaserGuard.getMovementStrategy())
+        );
+
+        // Player vào tầm 80px -> quái aggro và đuổi sang phải
+        for (int i = 0; i < 6; i++) {
+            chaserGuard.update(0.1, ctx);
+        }
+        assertTrue(chaserGuard.getMovementStrategy().isAggroed(), "Quai da aggro");
+        assertTrue(chaserGuard.getX() > 110.0, "Quai da lao ra khoi chot");
+
+        // Player chạy tít sang x=600 (vượt quá leashRadius=220) -> quái bỏ cuộc và đi về (100, 100)
+        ctx.targetX = 600.0;
+        double distFromHomeBeforeReturn = Math.abs(chaserGuard.getX() - 100.0);
+        for (int i = 0; i < 15; i++) {
+            chaserGuard.update(0.1, ctx);
+        }
+        assertTrue(!chaserGuard.getMovementStrategy().isAggroed(), "Player ra khoi leashRadius quai phai ngung duoi");
+        assertTrue(Math.abs(chaserGuard.getX() - 100.0) < distFromHomeBeforeReturn,
+                "Quai phai quay tro ve chot cu (100, 100)");
+
+        // Kiểm tra WaveSpawner.reset() kích hoạt lại SpawnZone ở lượt chơi mới
+        SpawnZone zone = SpawnZone.builder("Camp", 200.0, 200.0, 60.0)
+                .add(MonsterType.CHASER, 2)
+                .build();
+        WaveSpawner spawner = new WaveSpawner(null, Collections.singletonList(zone), new Random(99L));
+        spawner.setContinuousSpawningEnabled(false);
+        assertTrue(spawner.update(0.1, new ArrayList<>(), ctx).size() == 2, "Luot 1 sinh 2 quai");
+        spawner.reset();
+        assertTrue(spawner.update(0.1, new ArrayList<>(), ctx).size() == 2, "Sau reset() phai sinh lai 2 quai");
+        System.out.println("[PASS] 21. GuardZone leash return & WaveSpawner.reset() rearms zones");
     }
 
     private static void assertTrue(boolean condition, String message) {

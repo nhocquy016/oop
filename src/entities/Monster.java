@@ -110,8 +110,8 @@ public class Monster extends Entity {
         // Phải chạy TRƯỚC bước tấn công để tầm đánh luôn đo từ vị trí hợp lệ sau khi tách!
         resolveCollisions(ctx);
 
-        // Bước 6: Tấn công theo Strategy hiện tại
-        if (attackStrategy != null) {
+        // Bước 6: Tấn công theo Strategy hiện tại (chỉ đánh khi đã phát hiện mục tiêu / aggro)
+        if (attackStrategy != null && (moveStrategy == null || moveStrategy.isAggroed())) {
             attackStrategy.attack(this, dt, ctx);
         }
     }
