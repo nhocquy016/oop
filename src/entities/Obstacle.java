@@ -2,26 +2,6 @@ package entities;
 
 /**
  * Giao diện biểu diễn một vật cản/địa hình cứng trên bản đồ (tường, tảng đá, thân cây, vách băng...).
- *
- * <p><b>1. Tác dụng:</b>
- * Cho phép quái vật và hệ thống va chạm xử lý đồng nhất mọi loại địa hình bất kể hình dạng
- * hình học bên dưới là hình tròn ({@link CircleObstacle}) hay hình chữ nhật ({@link RectObstacle}).
- *
- * <p><b>2. Nguyên lý OOP / Design Pattern áp dụng:</b>
- * <ul>
- *   <li><b>Polymorphism (Tính đa hình):</b> Hệ thống va chạm chỉ cần duyệt {@code Iterable<? extends Obstacle>}
- *       và gọi {@code obstacle.resolveCollision(monster)} mà không cần {@code if (obs instanceof ...)}!</li>
- *   <li><b>Open/Closed Principle (OCP):</b> Sau này nhóm làm bản đồ muốn thêm loại địa hình mới
- *       (ví dụ đa giác hoặc Tilemap lưới), chỉ cần tạo class mới {@code implements Obstacle}
- *       mà không cần sửa code trong {@code Monster} hay {@code MonsterCollisionSystem}.</li>
- * </ul>
- *
- * <p><b>3. Cách sửa / mở rộng code sau này:</b>
- * <ul>
- *   <li>Khi thành viên làm World tạo xong bản đồ (Tilemap hoặc danh sách vật cản), chỉ cần
- *       tạo các {@code RectObstacle} / {@code CircleObstacle} (hoặc cho class Tile của họ cài đặt
- *       {@code Obstacle}) và trả về qua {@link core.MonsterContext#getObstacles()}.</li>
- * </ul>
  */
 public interface Obstacle {
 

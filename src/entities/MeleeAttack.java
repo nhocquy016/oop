@@ -3,29 +3,8 @@ package entities;
 import core.MonsterContext;
 
 /**
- * Chiến lược tấn công cận chiến (dùng cho Chaser, Runner, Tank).
- *
- * <p><b>1. Tác dụng & Logic hồi chiêu (Cooldown theo Delta Time):</b>
- * <ul>
- *   <li>Mỗi đối tượng {@code MeleeAttack} tự giữ biến {@code cooldownTimer} (giây).</li>
- *   <li>Mỗi frame trừ {@code cooldownTimer -= dt}. Nhờ dùng {@code dt} thay vì đếm số frame,
- *       tốc độ đánh của quái luôn chính xác bất kể máy chạy 30 FPS hay 144 FPS!</li>
- *   <li>Khi {@code cooldownTimer <= 0} VÀ khoảng cách tới mục tiêu nhỏ hơn hoặc bằng
- *       {@code self.getAttackRange()}, quái gọi {@code ctx.dealMeleeDamage(self.getDamage())}
- *       rồi đặt lại {@code cooldownTimer = self.getAttackCooldown()}.</li>
- * </ul>
- *
- * <p><b>2. Nguyên lý OOP áp dụng:</b>
- * <ul>
- *   <li><b>Encapsulation & Strategy Pattern:</b> Biến {@code cooldownTimer} là {@code private},
- *       nằm gọn trong chiến lược tấn công của từng con quái (mỗi con quái giữ 1 instance riêng).</li>
- * </ul>
- *
- * <p><b>3. Cách sửa / mở rộng code sau này:</b>
- * <ul>
- *   <li>Muốn đổi tốc độ ra đòn hay tầm chém của quái: chỉnh {@code attackCooldown} và
- *       {@code attackRange} trong {@link data.MonsterStats}.</li>
- * </ul>
+ * Chiến lược tấn công cận chiến: đếm ngược hồi chiêu theo {@code dt} và gây sát thương
+ * khi khoảng cách tới mép hitbox mục tiêu nằm trong {@code attackRange}.
  */
 public class MeleeAttack implements AttackStrategy {
 

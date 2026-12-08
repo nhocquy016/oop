@@ -3,27 +3,7 @@ package entities;
 import core.MonsterContext;
 
 /**
- * Chiến lược bắn đạn đơn về phía mục tiêu (dùng cho quái {@code RANGED}).
- *
- * <p><b>1. Tác dụng & Logic toán học:</b>
- * <ul>
- *   <li>Đếm ngược hồi chiêu {@code cooldownTimer} theo {@code dt}.</li>
- *   <li>Khi hồi chiêu về 0 và mục tiêu nằm trong {@code self.getAttackRange()}:
- *       tính vector đơn vị \((ux, uy)\) hướng từ quái đến mục tiêu, rồi nhân với
- *       {@code projectileSpeed} để ra vector vận tốc \((vx, vy) = (ux \cdot v,\; uy \cdot v)\).</li>
- *   <li>Gọi {@code ctx.spawnProjectile(...)} để thế giới bên ngoài sinh viên đạn thật.</li>
- * </ul>
- *
- * <p><b>2. Nguyên lý OOP áp dụng:</b>
- * <ul>
- *   <li><b>Strategy Pattern + DIP:</b> Không tạo phụ thuộc vào class {@code Projectile} cụ thể của
- *       thành viên khác — chỉ gửi thông số vận tốc và sát thương qua {@link MonsterContext}.</li>
- * </ul>
- *
- * <p><b>3. Cách sửa / mở rộng code sau này:</b>
- * <ul>
- *   <li>Đổi tốc độ bay hoặc độ lớn viên đạn bằng cách đổi tham số khi khởi tạo trong {@link MonsterFactory}.</li>
- * </ul>
+ * Chiến lược bắn đạn đơn về phía mục tiêu khi hồi chiêu về 0 và mục tiêu nằm trong tầm bắn.
  */
 public class RangedAttack implements AttackStrategy {
 

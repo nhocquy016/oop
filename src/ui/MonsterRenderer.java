@@ -20,33 +20,9 @@ import java.util.Map;
 import javax.imageio.ImageIO;
 
 /**
- * Bộ vẽ quái vật lên màn hình Swing ({@link Graphics2D}).
- *
- * <p><b>1. Tác dụng:</b>
- * Đảm nhận toàn bộ phần hiển thị hình ảnh của quái vật:
- * <ul>
- *   <li>Nếu trong {@code assets/sprites/} (hoặc classpath {@code /sprites/}) đã có file ảnh PNG
- *       tương ứng với {@link MonsterType#getSpriteFileName()}, renderer sẽ tải và cache ảnh để vẽ.</li>
- *   <li>Nếu chưa có file ảnh (như hiện tại), renderer tự động vẽ hình tròn fallback với màu
- *       phân biệt từng loại quái, vòng hiệu ứng {@code SlowEffect} (xanh băng) / {@code BurnEffect} (cam lửa),
- *       thanh máu và tên quái (kèm nhãn {@code [PHASE 2]} khi Boss nổi giận).</li>
- * </ul>
- *
- * <p><b>2. Nguyên lý OOP / Design Pattern áp dụng:</b>
- * <ul>
- *   <li><b>Single Responsibility Principle (SRP):</b> {@link Monster} trong package {@code entities}
- *       hoàn toàn KHÔNG {@code import java.awt.Graphics2D}. Việc vẽ tách riêng sang {@code ui.MonsterRenderer}
- *       giúp logic quái vật nhẹ, test được ở chế độ headless và dễ thay skin sau này.</li>
- *   <li><b>Caching (Bộ nhớ đệm):</b> {@code spriteCache} lưu ảnh đã đọc trong {@link EnumMap}
- *       để không phải đọc file từ ổ cứng lại 60 lần mỗi giây!</li>
- * </ul>
- *
- * <p><b>3. Cách sửa / mở rộng code sau này:</b>
- * <ul>
- *   <li>Khi bạn chọn được hình ảnh quái vật (ví dụ {@code chaser.png}, {@code runner.png}, ...),
- *       chỉ cần chép file vào {@code E:\OOP_project\assets\sprites\} đúng tên khai báo trong
- *       {@link MonsterType} — không cần sửa 1 dòng logic nào trong {@code entities}!</li>
- * </ul>
+ * Bộ vẽ quái vật lên màn hình Swing ({@link Graphics2D}): ưu tiên nạp và cache ảnh sprite từ
+ * {@code assets/sprites/} (hoặc classpath {@code /sprites/}); nếu chưa có ảnh sẽ vẽ hình tròn
+ * phân biệt loại quái, vòng hiệu ứng trạng thái, thanh máu và nhãn tên.
  */
 public class MonsterRenderer {
 

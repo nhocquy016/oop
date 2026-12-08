@@ -4,31 +4,9 @@ import data.MonsterStats;
 import data.MonsterType;
 
 /**
- * Nhà máy tạo quái vật (Factory Method Pattern).
- *
- * <p><b>1. Tác dụng:</b>
- * Tập trung toàn bộ quy trình lắp ghép một con quái vật hoàn chỉnh vào một chỗ duy nhất:
- * <ol>
- *   <li>Lấy chỉ số gốc theo {@link MonsterType} rồi scale theo {@code wave}.</li>
- *   <li>Chọn cặp {@link MovementStrategy} và {@link AttackStrategy} phù hợp với từng loại quái.</li>
- *   <li>Trả về đúng instance {@link Monster} hoặc {@link BossMonster}.</li>
- * </ol>
- *
- * <p><b>2. Nguyên lý OOP / Design Pattern áp dụng:</b>
- * <ul>
- *   <li><b>Simple Factory Pattern:</b> Người gọi (như {@code WaveManager} của nhóm làm sau này)
- *       chỉ cần gọi 1 dòng {@code MonsterFactory.create(type, x, y, wave)} mà KHÔNG cần biết
- *       {@code RANGED} dùng chiến lược di chuyển/tấn công gì hay {@code FROST_BOSS} là lớp con nào.</li>
- *   <li><b>Polymorphism:</b> Kiểu trả về là lớp cha {@link Monster}, nhưng khi {@code type == FROST_BOSS}
- *       thì đối tượng thực tế là {@link BossMonster}.</li>
- * </ul>
- *
- * <p><b>3. Cách sửa / mở rộng code sau này:</b>
- * <ul>
- *   <li>Muốn đổi hành vi của một loại quái (ví dụ cho {@code TANK} dùng {@link ChaseMovement}
- *       chạy thẳng không né tường thay vì {@link AStarChaseMovement}): chỉ cần sửa đúng nhánh
- *       {@code case} tương ứng ở đây.</li>
- * </ul>
+ * Factory tạo quái vật: lấy chỉ số từ {@link MonsterStats#defaultsFor(MonsterType)},
+ * scale theo cấp {@code wave} và gắn {@link MovementStrategy} / {@link AttackStrategy}
+ * tương ứng với từng {@link MonsterType}.
  */
 public final class MonsterFactory {
 

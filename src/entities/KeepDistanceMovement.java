@@ -6,34 +6,9 @@ import java.util.List;
 import systems.AStarPathfinder;
 
 /**
- * Chiến lược giữ khoảng cách chiến thuật kết hợp tìm đường A* (dùng cho quái đánh xa {@code RANGED}).
- *
- * <p><b>1. Tác dụng &amp; Logic toán học:</b>
- * <ul>
- *   <li><b>Kiểm tra tầm nhìn bắn thẳng ({@code hasShotLineOfSight}):</b> Nếu giữa quái đánh xa và
- *       người chơi có tường chắn, hoặc quái đang ở xa hơn {@code maxRange}, quái ủy quyền cho
- *       {@link AStarChaseMovement} để đi vòng qua tường vào vị trí ngắm bắn thông thoáng.</li>
- *   <li><b>Khi đã có tầm nhìn thẳng và nằm trong tầm ({@code dist <= maxRange}):</b>
- *       <ul>
- *         <li>Nếu {@code dist < minRange}: lùi lại theo hướng \((-ux, -uy)\) với 75% tốc độ.</li>
- *         <li>Nếu {@code minRange <= dist <= maxRange}: đứng yên giữ vị trí ngắm bắn ổn định.</li>
- *       </ul>
- *   </li>
- * </ul>
- *
- * <p><b>2. Nguyên lý OOP áp dụng:</b>
- * <ul>
- *   <li><b>Strategy Pattern + Composition (Tái sử dụng bằng hợp thành):</b>
- *       {@code KeepDistanceMovement} giữ bên trong một {@link AStarChaseMovement} để tái sử dụng
- *       toàn bộ thuật toán tìm đường A* mà không cần viết lại code A* hay kế thừa chéo!</li>
- * </ul>
- *
- * <p><b>3. Cách sửa / mở rộng code sau này:</b>
- * <ul>
- *   <li>Điều chỉnh khoảng cách đứng bắn của quái {@code RANGED} ngay tại {@link MonsterFactory},
- *       ví dụ {@code new KeepDistanceMovement(150.0, 230.0)}.</li>
- *   <li>Lưu ý: Nên để {@code maxRange <= attackRange} của quái để quái dừng lại trong đúng tầm bắn.</li>
- * </ul>
+ * Chiến lược giữ khoảng cách chiến thuật kết hợp A* cho quái đánh xa ({@code RANGED}):
+ * tự tìm đường vòng qua tường khi bị khuất tầm nhìn hoặc quá {@code maxRange}, lùi lại với
+ * 75% tốc độ khi quá gần dưới {@code minRange}, và đứng yên ngắm bắn trong khoảng {@code [minRange, maxRange]}.
  */
 public class KeepDistanceMovement implements MovementStrategy {
 

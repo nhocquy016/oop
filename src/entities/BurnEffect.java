@@ -3,27 +3,8 @@ package entities;
 import core.MonsterContext;
 
 /**
- * Hiệu ứng thiêu đốt theo thời gian (Burn / Damage Over Time - DoT).
- *
- * <p><b>1. Tác dụng:</b>
- * Gây sát thương liên tục mỗi giây ({@code damagePerSecond * dt}) cho quái vật trong suốt
- * {@code remainingDuration} giây, không làm chậm tốc độ di chuyển.
- *
- * <p><b>2. Nguyên lý OOP / Design Pattern áp dụng:</b>
- * <ul>
- *   <li><b>Polymorphism:</b> Dùng chung giao diện {@link StatusEffect} với {@link SlowEffect},
- *       nhưng thay vì giảm tốc độ, lớp này gọi {@link Monster#takeDamage(double, MonsterContext)}
- *       mỗi frame.</li>
- *   <li><b>Tính chính xác theo Delta Time:</b> Nếu frame cuối cùng có {@code dt} lớn hơn
- *       {@code remainingDuration} còn lại, hiệu ứng chỉ tính sát thương cho đúng phần thời gian
- *       {@code effectiveDt = Math.min(dt, remainingDuration)} để tổng sát thương không vượt quá mức thiết kế.</li>
- * </ul>
- *
- * <p><b>3. Cách sửa / mở rộng code sau này:</b>
- * <ul>
- *   <li>Muốn tạo hiệu ứng độc ({@code PoisonEffect}) gây sát thương theo % máu tối đa:
- *       copy cấu trúc lớp này và đổi {@code damagePerSecond} thành {@code target.getMaxHp() * percentPerSec}.</li>
- * </ul>
+ * Hiệu ứng thiêu đốt theo thời gian (Burn / DoT): trừ máu liên tục mỗi frame theo
+ * {@code damagePerSecond * effectiveDt} và tự thông báo chết nếu làm HP về 0.
  */
 public class BurnEffect implements StatusEffect {
 

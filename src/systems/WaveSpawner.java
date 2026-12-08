@@ -14,41 +14,10 @@ import java.util.List;
 import java.util.Random;
 
 /**
- * Hệ thống điều phối sinh quái vật theo đợt (Wave Spawner) cho game sinh tồn roguelike.
- *
- * <p><b>1. Tác dụng:</b>
- * <ul>
- *   <li>Theo dõi tiến trình thời gian sinh tồn ({@code totalElapsedTime} / {@code waveElapsedTime})
- *       để tự động chuyển Wave theo lịch {@link WaveConfig}.</li>
- *   <li>Sinh quái định kỳ theo {@code spawnIntervalSeconds} mà không vượt quá giới hạn {@code maxAlive}.</li>
- *   <li>Sinh Boss đúng 1 lần khi bước vào Wave có Boss (ví dụ Wave 3, 6, 9...).</li>
- *   <li>Tìm vị trí sinh hợp lệ ngoài vòng tròn an toàn quanh Player, nằm trong biên bản đồ
- *       và <b>không đè vào tường/đá ({@link Obstacle})</b>.</li>
- *   <li>Cung cấp hàm {@link #reset()} để đưa toàn bộ tiến trình Wave về trạng thái ban đầu khi người chơi
- *       thua và bắt đầu lượt mới (roguelike — mỗi lượt sinh ngẫu nhiên khác nhau).</li>
- * </ul>
- *
- * <p><b>2. Nguyên lý OOP / Design Pattern áp dụng:</b>
- * <ul>
- *   <li><b>Single Responsibility Principle (SRP):</b> {@code WaveSpawner} chỉ lo "khi nào sinh,
- *       sinh con gì, sinh ở đâu"; việc lắp ghép AI/chỉ số giao cho {@link MonsterFactory}, còn
- *       dữ liệu cấu hình Wave lấy từ {@link WaveConfig}.</li>
- *   <li><b>Dependency Inversion Principle (DIP):</b> Lấy vị trí Player, vật cản và biên bản đồ
- *       thông qua {@link MonsterContext}, nên hoạt động độc lập và test được ngay cả khi nhóm
- *       chưa code xong màn chơi thật.</li>
- *   <li><b>Dependency Injection:</b> Có constructor nhận {@link Random} giúp unit test truyền seed
- *       cố định để kiểm thử chắc chắn, còn game thật dùng {@code new Random()} để mỗi lượt chơi
- *       đều có vị trí và loại quái ngẫu nhiên khác biệt.</li>
- * </ul>
- *
- * <p><b>3. Cách sửa / mở rộng code sau này:</b>
- * <ul>
- *   <li>Muốn đổi khoảng cách sinh quái quanh người chơi: chỉnh {@link #MIN_SPAWN_DISTANCE} và
- *       {@link #MAX_SPAWN_DISTANCE}.</li>
- *   <li>Trong Game Loop của nhóm (chỉ gọi khi trạng thái game là {@code PLAYING}, KHÔNG gọi khi
- *       {@code MENU}, {@code LEVEL_UP} hay {@code GAME_OVER}):
- *       gọi {@code waveSpawner.updateAndAppend(dt, enemies, worldContext)}.</li>
- * </ul>
+ * Hệ thống điều phối sinh quái vật theo đợt (Wave Spawner): theo dõi thời gian sinh tồn để
+ * chuyển Wave theo {@link WaveConfig}, sinh quái định kỳ dưới ngưỡng {@code maxAlive},
+ * sinh Boss đúng 1 lần mỗi Wave có Boss, chọn tọa độ an toàn tránh đè Player/vật cản,
+ * và hỗ trợ {@link #reset()} khi bắt đầu lượt chơi mới.
  */
 public class WaveSpawner {
 

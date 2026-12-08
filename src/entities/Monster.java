@@ -9,35 +9,9 @@ import java.util.Iterator;
 import java.util.List;
 
 /**
- * Lớp đại diện cho một con quái vật hoàn chỉnh trong Winter Survivors.
- *
- * <p><b>1. Tác dụng:</b>
- * Kết hợp dữ liệu chỉ số ({@link MonsterStats}), loại quái ({@link MonsterType}),
- * danh sách hiệu ứng bất lợi ({@link StatusEffect}), chiến lược di chuyển ({@link MovementStrategy})
- * và chiến lược tấn công ({@link AttackStrategy}) thành một thực thể sống có vòng đời đầy đủ:
- * nhận sát thương, chạy hiệu ứng, di chuyển, tấn công và báo thưởng khi chết.
- *
- * <p><b>2. Nguyên lý OOP / Design Pattern áp dụng:</b>
- * <ul>
- *   <li><b>Inheritance (Kế thừa):</b> {@code Monster extends Entity}, thừa hưởng toàn bộ
- *       tọa độ, hitbox hình tròn và hàm {@code intersects()}.</li>
- *   <li><b>Encapsulation (Đóng gói):</b> {@code hp} và {@code deathNotified} là {@code private}.
- *       Mọi sát thương đều đi qua {@link #takeDamage(double, MonsterContext)} để đảm bảo
- *       máu không âm và sự kiện chết {@code onMonsterKilled} chỉ bắn ra <b>đúng 1 lần</b>.</li>
- *   <li><b>Composition + Strategy Pattern:</b> Thay vì tạo 5 lớp con rời rạc cho từng hành vi,
- *       {@code Monster} giữ tham chiếu {@code moveStrategy} và {@code attackStrategy}, cho phép
- *       hoán đổi linh hoạt cả lúc khởi tạo lẫn khi đang chiến đấu (như Boss chuyển phase).</li>
- *   <li><b>Template Method Hook:</b> Phương thức {@link #onBeforeAct(double, MonsterContext)}
- *       để lớp con (như {@link BossMonster}) chèn thêm logic kiểm tra chuyển pha trước khi di chuyển/bắn.</li>
- * </ul>
- *
- * <p><b>3. Cách sửa / mở rộng code sau này:</b>
- * <ul>
- *   <li>Muốn đổi hành vi của một con quái bất kỳ trong lúc chơi: gọi
- *       {@link #setMovementStrategy(MovementStrategy)} hoặc {@link #setAttackStrategy(AttackStrategy)}.</li>
- *   <li>Muốn tạo quái chuẩn thay vì tự gọi {@code new Monster(...)}: hãy dùng
- *       {@link MonsterFactory#create(MonsterType, double, double, int)}.</li>
- * </ul>
+ * Lớp quái vật hoàn chỉnh: quản lý chỉ số chiến đấu ({@link MonsterStats}), loại quái ({@link MonsterType}),
+ * các hiệu ứng trạng thái ({@link StatusEffect}), chiến lược di chuyển ({@link MovementStrategy}),
+ * chiến lược tấn công ({@link AttackStrategy}), giải quyết va chạm và phát sự kiện khi bị tiêu diệt.
  */
 public class Monster extends Entity {
 

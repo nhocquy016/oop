@@ -6,31 +6,8 @@ import java.util.List;
 import java.util.Random;
 
 /**
- * Cấu hình bất biến (Immutable Data) cho một đợt quái (Wave) trong Winter Survivors.
- *
- * <p><b>1. Tác dụng:</b>
- * Quy định nhịp độ thử thách của từng Wave dựa trên thời gian sinh tồn ({@code elapsed_time}):
- * <ul>
- *   <li>Thời lượng của Wave ({@code durationSeconds}, ví dụ 25s–35s).</li>
- *   <li>Chu kỳ sinh quái ({@code spawnIntervalSeconds}) — Wave càng cao sinh càng nhanh.</li>
- *   <li>Số quái sống tối đa cùng lúc ({@code maxAlive}) — tránh tràn màn hình gây giật lag.</li>
- *   <li>Bảng tỉ lệ xuất hiện có trọng số ({@link SpawnEntry}) cho từng {@link MonsterType}.</li>
- *   <li>Boss xuất hiện trong Wave này ({@code bossType}, có thể {@code null} ở wave thường).</li>
- * </ul>
- *
- * <p><b>2. Nguyên lý OOP / Design Pattern áp dụng:</b>
- * <ul>
- *   <li><b>Single Responsibility Principle (SRP):</b> Tách dữ liệu cân bằng Wave vào
- *       package {@code data}, tách biệt khỏi thuật toán điều phối sinh quái trong {@code systems.WaveSpawner}.</li>
- *   <li><b>Immutable Object:</b> Danh sách {@code spawnPool} được copy và bọc
- *       {@link Collections#unmodifiableList(List)} để không thể bị sửa ngầm lúc đang chạy.</li>
- * </ul>
- *
- * <p><b>3. Cách sửa / mở rộng code sau này:</b>
- * <ul>
- *   <li>Muốn chỉnh độ khó từng Wave (thêm quái, đổi thời gian Wave, hoặc cho Boss ra ở Wave 2 thay vì Wave 3):
- *       chỉ cần sửa trong {@link #forWave(int)}.</li>
- * </ul>
+ * Cấu hình cho một đợt quái (Wave) trong Winter Survivors: thời lượng Wave, nhịp sinh quái,
+ * số quái sống tối đa, bảng tỉ lệ loại quái có trọng số ({@link SpawnEntry}) và Boss theo mốc Wave.
  */
 public final class WaveConfig {
 

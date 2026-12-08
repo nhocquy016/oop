@@ -3,27 +3,8 @@ package entities;
 import core.MonsterContext;
 
 /**
- * Lớp cha trừu tượng cho mọi thực thể có vị trí và hitbox hình tròn trên bản đồ 2D Top-Down.
- *
- * <p><b>1. Tác dụng:</b>
- * Quản lý tọa độ tâm {@code (x, y)}, bán kính va chạm {@code radius}, trạng thái sống/chết
- * {@code alive}, và các phép toán khoảng cách / kiểm tra va chạm hình tròn.
- *
- * <p><b>2. Nguyên lý OOP / Design Pattern áp dụng:</b>
- * <ul>
- *   <li><b>Abstraction (Tính trừu tượng):</b> Lớp {@code abstract} định nghĩa phương thức
- *       trừu tượng {@link #update(double, MonsterContext)} — buộc mọi lớp con (như {@link Monster},
- *       hoặc sau này là {@code Player}, {@code Projectile}) đều phải tự cài đặt cách cập nhật theo frame.</li>
- *   <li><b>Inheritance (Tính kế thừa):</b> Dùng chung logic vị trí và hitbox thay vì viết lại ở từng lớp.</li>
- *   <li><b>Encapsulation (Tính đóng gói):</b> Trạng thái {@code alive} chỉ thay đổi qua các hàm
- *       kiểm soát hợp lệ của lớp con hoặc {@code setPosition}, tránh sửa bừa bãi.</li>
- * </ul>
- *
- * <p><b>3. Cách sửa / mở rộng code sau này:</b>
- * <ul>
- *   <li>Nếu thành viên làm {@code Player} hoặc {@code Projectile} muốn tái sử dụng hitbox hình tròn,
- *       chỉ cần cho lớp đó {@code extends Entity}.</li>
- * </ul>
+ * Lớp cha trừu tượng cho mọi thực thể có vị trí {@code (x, y)}, bán kính hitbox tròn {@code radius},
+ * trạng thái sống/chết {@code alive} và các phép toán khoảng cách / tách va chạm hình tròn.
  */
 public abstract class Entity {
 
@@ -161,12 +142,8 @@ public abstract class Entity {
     }
 
     /**
-     * Trả về "khối lượng va chạm" của thực thể khi bị đẩy tách ra.
-     *
-     * <p><b>Ý nghĩa vật lý & OOP:</b>
-     * Khối lượng tỷ lệ với diện tích hình tròn (\(r^2\)), giúp quái to (như {@code TANK},
-     * {@code FROST_BOSS}) ít bị xê dịch hơn khi đụng phải quái nhỏ ({@code RUNNER}).
-     * Các lớp con có thể ghi đè (override) hàm này nếu muốn nặng hơn nữa.
+     * Trả về khối lượng va chạm của thực thể (tỷ lệ với diện tích \(r^2\)),
+     * giúp quái lớn ít bị xê dịch hơn quái nhỏ khi đẩy tách.
      *
      * @return giá trị khối lượng dương (\(\ge 1.0\))
      */

@@ -1,18 +1,7 @@
 package core;
 
 /**
- * Tọa độ điểm dừng (Waypoint) bất biến trong không gian 2D liên tục.
- *
- * <p><b>1. Tác dụng:</b>
- * Lưu cặp tọa độ {@code (x, y)} trên lộ trình mà thuật toán A* ({@link systems.AStarPathfinder})
- * trả về cho quái vật lần theo.
- *
- * <p><b>2. Nguyên lý OOP áp dụng:</b>
- * <ul>
- *   <li><b>Immutable Object &amp; Separation of Concerns:</b> Dùng class nhẹ tự định nghĩa trong
- *       {@code core} thay vì {@code java.awt.geom.Point2D}, giúp tầng logic/thuật toán không bị
- *       ràng buộc vào thư viện đồ họa AWT/Swing.</li>
- * </ul>
+ * Tọa độ điểm dừng (Waypoint) 2D bất biến trên lộ trình tìm đường A* ({@link systems.AStarPathfinder}).
  */
 public final class Waypoint {
 

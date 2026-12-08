@@ -2,32 +2,7 @@ package entities;
 
 /**
  * Địa hình / vật cản dạng hình chữ nhật trục thẳng (AABB: tường băng, vách đá, ô tile cứng).
- *
- * <p><b>1. Tác dụng & Toán học Circle vs AABB (trượt tường mượt - Wall Sliding):</b>
- * <ol>
- *   <li>Tìm điểm gần tâm hình tròn {@code (cx, cy)} nhất nằm trên hình chữ nhật {@code [x, x+w] x [y, y+h]}:
- *       {@code closestX = clamp(cx, x, x + width)}, {@code closestY = clamp(cy, y, y + height)}.</li>
- *   <li>Tính khoảng cách từ {@code (cx, cy)} đến {@code (closestX, closestY)}.</li>
- *   <li><b>Trường hợp A (tâm quái còn ở ngoài hình chữ nhật, {@code distSq > 1e-12}):</b>
- *       Đẩy tâm quái dọc theo pháp tuyến \((dx/dist,\; dy/dist)\) đúng một đoạn {@code r - dist}.
- *       Nhờ chỉ triệt tiêu phần lún theo phương vuông góc mặt tường, thành phần di chuyển song song
- *       với mặt tường vẫn được giữ nguyên -> quái sẽ <b>trượt dọc theo tường</b> chứ không bị kẹt cứng!</li>
- *   <li><b>Trường hợp B (tâm quái đã lọt hẳn vào trong hình chữ nhật, {@code distSq <= 1e-12}):</b>
- *       Tính khoảng cách tới 4 cạnh trái/phải/trên/dưới, chọn cạnh gần nhất và đẩy hẳn tâm ra ngoài
- *       cạnh đó một đoạn bằng đúng bán kính {@code r}.</li>
- * </ol>
- *
- * <p><b>2. Nguyên lý OOP áp dụng:</b>
- * <ul>
- *   <li><b>Polymorphism & Encapsulation:</b> Cài đặt {@link Obstacle}, đóng gói toàn bộ phép toán
- *       Circle-vs-AABB bên trong class này.</li>
- * </ul>
- *
- * <p><b>3. Cách sửa / mở rộng code sau này:</b>
- * <ul>
- *   <li>Muốn dựng tường từ ô tile {@code (col, row)} kích thước {@code tileSize}: tạo
- *       {@code new RectObstacle(col * tileSize, row * tileSize, tileSize, tileSize)}.</li>
- * </ul>
+ * Hỗ trợ kiểm tra giao nhau hình tròn - hình chữ nhật và đẩy trượt mượt dọc mặt tường.
  */
 public class RectObstacle implements Obstacle {
 

@@ -3,30 +3,8 @@ package entities;
 import core.MonsterContext;
 
 /**
- * Chiến lược bắn chùm hình quạt (Spread Shot) — dùng cho {@link BossMonster} (cả Phase 1 và Phase 2).
- *
- * <p><b>1. Tác dụng & Logic toán học (Lượng giác với {@code Math.atan2}):</b>
- * <ul>
- *   <li>Tính góc tâm hướng về người chơi bằng {@code baseAngle = Math.atan2(dy, dx)} (radian).</li>
- *   <li>Đổi góc xòe {@code totalSpreadDegrees} sang radian: {@code spreadRad = Math.toRadians(totalSpreadDegrees)}.</li>
- *   <li>Nếu bắn {@code N} viên ({@code N > 1}), góc của viên thứ {@code i} chạy đều từ
- *       {@code baseAngle - spreadRad / 2} đến {@code baseAngle + spreadRad / 2} theo bước
- *       {@code step = spreadRad / (N - 1)}.</li>
- *   <li>Vận tốc từng viên: \(vx = \cos(\theta) \cdot speed,\; vy = \sin(\theta) \cdot speed\).</li>
- * </ul>
- *
- * <p><b>2. Nguyên lý OOP áp dụng:</b>
- * <ul>
- *   <li><b>Strategy Pattern + Reusability:</b> Chỉ một class {@code SpreadShotAttack} nhưng tái sử dụng
- *       được cho cả Phase 1 (bắn 3 tia hẹp) lẫn Phase 2 (bắn 5 tia rộng hơn) chỉ bằng cách truyền
- *       tham số khác nhau vào constructor!</li>
- * </ul>
- *
- * <p><b>3. Cách sửa / mở rộng code sau này:</b>
- * <ul>
- *   <li>Muốn Boss bắn vòng tròn 360 độ (12 viên quanh người): truyền
- *       {@code new SpreadShotAttack(12, 330.0, 220.0, 7.0)}.</li>
- * </ul>
+ * Chiến lược bắn chùm nhiều viên đạn hình quạt (Spread Shot) hướng về mục tiêu với góc xòe
+ * {@code totalSpreadDegrees}, dùng cho {@link BossMonster}.
  */
 public class SpreadShotAttack implements AttackStrategy {
 

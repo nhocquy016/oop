@@ -8,36 +8,12 @@ import java.util.List;
 import systems.AStarPathfinder;
 
 /**
- * Chiến lược di chuyển đuổi theo mục tiêu sử dụng thuật toán tìm đường A* (kèm Line-of-Sight).
- *
- * <p><b>1. Tác dụng &amp; Quy trình 2 chế độ thông minh:</b>
- * <ol>
- *   <li><b>Đường thẳng thông thoáng (Line-of-Sight Fast Path):</b>
- *       Trước khi chạy lưới A*, quái kiểm tra xem đường thẳng tới vùng tiếp xúc mục tiêu có vướng
- *       {@link Obstacle} nào không. Nếu hoàn toàn trống (như giữa bãi đất trống), quái chạy thẳng
- *       như {@link ChaseMovement} mà không tốn chi phí dựng lưới A*!</li>
- *   <li><b>Vướng tường / mê cung (A* Pathfinding Mode):</b>
- *       Khi có vật cản chắn đường, quái gọi {@link AStarPathfinder#findPath} để tìm chuỗi
- *       {@link Waypoint} vòng qua tường và bám theo từng điểm. Lộ trình chỉ được tính lại mỗi
- *       {@value #REPATH_INTERVAL} giây hoặc khi mục tiêu dịch chuyển quá {@value #TARGET_MOVE_REPATH_DIST}px
- *       để tối ưu CPU khi có hàng trăm con quái trên bản đồ.</li>
- * </ol>
- *
- * <p><b>2. Nguyên lý OOP / Design Pattern áp dụng:</b>
+ * Chiến lược di chuyển đuổi theo mục tiêu dùng thuật toán tìm đường A* kết hợp kiểm tra tầm nhìn:
  * <ul>
- *   <li><b>Strategy Pattern &amp; Open/Closed Principle (OCP):</b> Thêm khả năng tìm đường A*
- *       cho mọi loại quái bằng cách tạo thêm một {@code MovementStrategy} mới và đổi ở
- *       {@link MonsterFactory} — không cần sửa bất kỳ dòng nào trong {@link Monster} hay {@link BossMonster}!</li>
- *   <li><b>Encapsulation:</b> Toàn bộ trạng thái lộ trình ({@code currentPath}, {@code waypointIndex},
- *       {@code repathTimer}) được đóng gói riêng cho từng con quái.</li>
- * </ul>
- *
- * <p><b>3. Cách sửa / mở rộng code sau này:</b>
- * <ul>
- *   <li>Muốn quái phản ứng cực nhanh khi người chơi đổi hướng liên tục: giảm {@link #REPATH_INTERVAL}
- *       xuống {@code 0.15} hoặc {@link #TARGET_MOVE_REPATH_DIST} xuống {@code 16.0}.</li>
- *   <li>Muốn một loại quái nào đó đi xuyên/đuổi thẳng không cần A*: dùng lại {@link ChaseMovement}
- *       cho loại đó trong {@link MonsterFactory}.</li>
+ *   <li>Nếu đường thẳng tới mục tiêu không vướng {@link Obstacle} ({@link AStarPathfinder#hasLineOfSight}),
+ *       quái đi thẳng trực tiếp.</li>
+ *   <li>Nếu bị vật cản chắn đường, quái dùng {@link AStarPathfinder#findPath} và tính lại lộ trình
+ *       định kỳ mỗi {@value #REPATH_INTERVAL}s hoặc khi mục tiêu dịch chuyển quá {@value #TARGET_MOVE_REPATH_DIST}px.</li>
  * </ul>
  */
 public class AStarChaseMovement implements MovementStrategy {

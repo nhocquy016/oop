@@ -3,27 +3,7 @@ package entities;
 import core.MonsterContext;
 
 /**
- * Giao diện biểu diễn một hiệu ứng trạng thái tạm thời gắn lên quái vật (làm chậm, thiêu đốt, v.v.).
- *
- * <p><b>1. Tác dụng:</b>
- * Cho phép quái vật mang đồng thời nhiều hiệu ứng khác nhau (ví dụ vừa bị làm chậm bởi băng,
- * vừa bị thiêu đốt mất máu theo thời gian) mà không cần nhồi nhét hàng loạt biến boolean
- * như {@code isFrozen}, {@code isBurning}, {@code freezeTimer}, {@code burnTimer} vào class {@link Monster}.
- *
- * <p><b>2. Nguyên lý OOP / Design Pattern áp dụng:</b>
- * <ul>
- *   <li><b>Polymorphism (Tính đa hình):</b> {@link Monster} chỉ giữ một danh sách
- *       {@code List<StatusEffect>} và gọi {@code effect.updateEffect(...)} đồng nhất cho mọi hiệu ứng.</li>
- *   <li><b>Open/Closed Principle (OCP - chữ O trong SOLID):</b> Muốn thêm hiệu ứng mới
- *       (như {@code PoisonEffect}, {@code StunEffect}), bạn chỉ cần tạo class mới
- *       {@code implements StatusEffect}, KHÔNG cần sửa logic vòng lặp của {@code Monster}.</li>
- * </ul>
- *
- * <p><b>3. Cách sửa / mở rộng code sau này:</b>
- * <ul>
- *   <li>Tạo class mới ví dụ {@code StunEffect implements StatusEffect}: trả về
- *       {@code getSpeedMultiplier() = 0.0} để làm quái đứng im hoàn toàn trong vài giây.</li>
- * </ul>
+ * Giao diện biểu diễn hiệu ứng trạng thái tạm thời gắn lên quái vật (làm chậm, thiêu đốt, v.v.).
  */
 public interface StatusEffect {
 

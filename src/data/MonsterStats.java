@@ -1,30 +1,8 @@
 package data;
 
 /**
- * Lưu trữ bộ chỉ số gốc của một loại quái vật và cung cấp công thức tăng sức mạnh theo Wave.
- *
- * <p><b>1. Tác dụng:</b>
- * Tách phần "dữ liệu cân bằng game" (Data) ra khỏi phần "hành vi" (Logic trong {@code entities}).
- * Bao gồm máu tối đa, tốc độ (pixel/giây), sát thương, bán kính hitbox, tầm đánh,
- * thời gian hồi chiêu, điểm số và kinh nghiệm khi bị tiêu diệt.
- *
- * <p><b>2. Nguyên lý OOP / Design Pattern áp dụng:</b>
- * <ul>
- *   <li><b>Single Responsibility Principle (SRP):</b> Class này chỉ giữ dữ liệu cấu hình và
- *       công thức scale chỉ số; không chứa logic di chuyển hay vẽ đồ họa.</li>
- *   <li><b>Immutable Object (Đối tượng bất biến):</b> Mọi field đều là {@code private final}
- *       và không có hàm setter. Khi gọi {@link #scaleForWave(int)}, hàm trả về một
- *       {@code MonsterStats} MỚI thay vì sửa đè dữ liệu gốc, đảm bảo chỉ số gốc không bao giờ
- *       bị biến dạng sau nhiều lần sinh quái.</li>
- * </ul>
- *
- * <p><b>3. Cách sửa / mở rộng code sau này:</b>
- * <ul>
- *   <li>Muốn cân bằng lại game (tăng/giảm máu, tốc độ từng loại quái): chỉ cần sửa các con số
- *       trong {@link #defaultsFor(MonsterType)}.</li>
- *   <li>Muốn quái mạnh nhanh hơn hoặc chậm hơn qua từng wave: sửa các hệ số {@code 0.18}, {@code 0.10},
- *       {@code 0.15} trong {@link #scaleForWave(int)}.</li>
- * </ul>
+ * Lưu trữ bộ chỉ số gốc của từng loại quái vật (máu, tốc độ, sát thương, bán kính hitbox,
+ * tầm đánh, hồi chiêu, điểm, EXP) và cung cấp công thức tăng sức mạnh theo Wave.
  */
 public final class MonsterStats {
 

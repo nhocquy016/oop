@@ -5,33 +5,11 @@ import data.MonsterStats;
 import data.MonsterType;
 
 /**
- * Lớp Boss mùa đông (Winter Lord) với cơ chế chuyển giai đoạn (Multi-Phase) theo lượng máu.
- *
- * <p><b>1. Tác dụng:</b>
+ * Boss mùa đông (Winter Lord) với 2 giai đoạn chiến đấu theo ngưỡng máu:
  * <ul>
- *   <li><b>Phase 1 (100% &gt; HP &gt; 50%):</b> Đuổi theo người chơi và bắn chùm 3 viên đạn.</li>
- *   <li><b>Phase 2 (HP &le; 50% — Cuồng nộ / Enraged):</b>
- *       Tăng tốc độ chạy thêm 35%, giảm hồi chiêu bắn còn 75% (bắn nhanh hơn),
- *       đổi sang {@link SpreadShotAttack} bắn 5 viên hình quạt rộng 50 độ,
- *       và triệu hồi 3 quái {@link MonsterType#RUNNER} xung quanh để gây áp lực.</li>
- * </ul>
- *
- * <p><b>2. Nguyên lý OOP / Design Pattern áp dụng:</b>
- * <ul>
- *   <li><b>Inheritance (Kế thừa):</b> {@code BossMonster extends Monster}, tái sử dụng toàn bộ
- *       logic máu, hitbox, hiệu ứng trạng thái và vòng đời {@code update()}.</li>
- *   <li><b>Polymorphism & Method Overriding (Đa hình):</b> Ghi đè {@link #onBeforeAct} và
- *       {@link #takeDamage} để tự động kiểm tra ngưỡng máu chuyển phase.</li>
- *   <li><b>Strategy Pattern (Hoán đổi chiến lược động):</b> Khi sang Phase 2, Boss không cần
- *       tạo đối tượng mới — chỉ cần gọi {@code setAttackStrategy(new SpreadShotAttack(...))}
- *       ngay trong lúc chạy!</li>
- * </ul>
- *
- * <p><b>3. Cách sửa / mở rộng code sau này:</b>
- * <ul>
- *   <li>Muốn thêm <b>Phase 3</b> (ví dụ khi máu &le; 20%): thêm kiểm tra
- *       {@code if (currentPhase == 2 && getHpRatio() <= 0.20)} trong {@link #checkPhaseTransition(MonsterContext)},
- *       đổi {@code setAttackStrategy(new SpreadShotAttack(12, 330.0, 240.0, 7.0))} để bắn vòng tròn 360 độ!</li>
+ *   <li><b>Phase 1 (HP &gt; 50%):</b> Đuổi theo mục tiêu và bắn chùm 3 tia.</li>
+ *   <li><b>Phase 2 (HP &le; 50%):</b> Tăng 35% tốc độ, giảm hồi chiêu còn 75%,
+ *       chuyển sang bắn 5 tia hình quạt 50 độ và triệu hồi 3 {@link MonsterType#RUNNER}.</li>
  * </ul>
  */
 public class BossMonster extends Monster {

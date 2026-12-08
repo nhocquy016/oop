@@ -10,45 +10,9 @@ import java.util.List;
 import java.util.PriorityQueue;
 
 /**
- * Bộ giải thuật tìm đường A* (A-Star Pathfinding) trên không gian 2D Top-Down có vật cản.
- *
- * <p><b>1. Tác dụng &amp; Thuật toán A* chi tiết:</b>
- * <ul>
- *   <li><b>Rời rạc hóa không gian (Grid Discretization):</b> Chia bản đồ liên tục thành lưới ô vuông
- *       cạnh {@code cellSize} (mặc định {@value #DEFAULT_CELL_SIZE}px).</li>
- *   <li><b>Mở rộng vật cản theo bán kính quái (Obstacle Inflation / Clearance):</b>
- *       Mỗi ô được đánh dấu đi qua được nếu tâm ô đó cách mọi {@link Obstacle} tối thiểu
- *       {@code agentRadius + 1.0}. Nhờ đó {@code RUNNER} nhỏ ({@code r=12}) có thể lách qua khe hẹp
- *       mà {@code FROST_BOSS} to ({@code r=36}) sẽ tự động né để đi đường vòng rộng hơn!</li>
- *   <li><b>Hàm đánh giá \(f(n) = g(n) + h(n)\):</b>
- *       <ul>
- *         <li>\(g(n)\): chi phí thực tế từ ô xuất phát tới ô \(n\) (đi ngang/dọc tốn {@code 1.0}, đi chéo tốn \(\sqrt{2}\)).</li>
- *         <li>\(h(n)\): ước lượng chi phí còn lại tới đích bằng <b>Octile Heuristic</b>:
- *             \(h = (\max(|dx|, |dy|) - \min(|dx|, |dy|)) + \sqrt{2} \cdot \min(|dx|, |dy|)\) —
- *             chuẩn xác và chấp nhận được (admissible) cho lưới 8 hướng.</li>
- *       </ul>
- *   <li><b>Chống cắt góc tường (No Corner-Cutting):</b> Khi đi chéo từ {@code (c, r)} sang
- *       {@code (c+dc, r+dr)}, bắt buộc CẢ HAI ô kề ngang/dọc {@code (c+dc, r)} và {@code (c, r+dr)}
- *       cũng phải thông thoáng, tránh quái bị vướng mép tường.</li>
- *   <li><b>Làm mượt đường đi (String-Pulling Smoothing):</b> Sau khi A* tìm được chuỗi ô lưới,
- *       dùng {@link #hasLineOfSight} để bỏ các điểm trung gian thừa thãi, biến đường bậc thang
- *       thành các đoạn thẳng mượt mà qua các góc cua.</li>
- * </ul>
- *
- * <p><b>2. Nguyên lý OOP / Design Pattern áp dụng:</b>
- * <ul>
- *   <li><b>Single Responsibility Principle (SRP):</b> Tách thuật toán đồ thị/lưới ra package
- *       {@code systems} thay vì nhồi vào {@code Monster} hay {@code AStarChaseMovement}.</li>
- *   <li><b>Polymorphism:</b> Làm việc qua {@link Obstacle#overlapsCircle(double, double, double)},
- *       hỗ trợ mọi hình dạng địa hình.</li>
- * </ul>
- *
- * <p><b>3. Cách sửa / mở rộng code sau này:</b>
- * <ul>
- *   <li>Muốn lưới mịn hơn (cho bản đồ có khe cực nhỏ): giảm {@link #DEFAULT_CELL_SIZE} xuống {@code 12.0}.</li>
- *   <li>Muốn bản đồ cực lớn chạy nhanh hơn: tăng {@link #DEFAULT_CELL_SIZE} lên {@code 24.0} hoặc
- *       tăng {@link #MAX_EXPANDED_NODES}.</li>
- * </ul>
+ * Bộ giải thuật tìm đường A* (A-Star Pathfinding) trên không gian 2D Top-Down có vật cản:
+ * rời rạc hóa lưới 8 hướng, mở rộng vật cản theo bán kính quái ({@code agentRadius}),
+ * dùng Octile Heuristic, chống cắt góc tường và làm mượt đường đi (String-Pulling).
  */
 public final class AStarPathfinder {
 

@@ -2,23 +2,6 @@ package entities;
 
 /**
  * Địa hình / vật cản dạng hình tròn đứng yên (tảng đá băng, gốc cây, cột trụ).
- *
- * <p><b>1. Tác dụng:</b>
- * Ủy quyền toàn bộ tính toán va chạm hình tròn - hình tròn về
- * {@link Entity#overlapsCircle(double, double, double)} và
- * {@link Entity#resolveOverlapWithStaticCircle(double, double, double)}.
- *
- * <p><b>2. Nguyên lý OOP áp dụng:</b>
- * <ul>
- *   <li><b>Polymorphism & Encapsulation:</b> Cài đặt {@link Obstacle}, đóng gói tâm {@code (x, y)}
- *       và bán kính {@code radius} ở dạng bất biến ({@code private final}).</li>
- *   <li><b>Code Reuse (Tái sử dụng):</b> Không lặp lại công thức tách 2 hình tròn đã có sẵn trong {@link Entity}.</li>
- * </ul>
- *
- * <p><b>3. Cách sửa / mở rộng code sau này:</b>
- * <ul>
- *   <li>Tạo nhanh một tảng đá không thể đi xuyên: {@code new CircleObstacle(300, 220, 28)}.</li>
- * </ul>
  */
 public class CircleObstacle implements Obstacle {
 

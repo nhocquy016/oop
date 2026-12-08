@@ -6,31 +6,9 @@ import entities.Obstacle;
 import java.util.List;
 
 /**
- * Hệ thống giải quyết va chạm đa lượt (Multi-pass Collision Solver) cho cả bầy quái vật.
- *
- * <p><b>1. Tác dụng & Tại sao cần chạy nhiều lượt (tối đa {@value #MAX_ITERATIONS} iterations, có thoát sớm)?</b>
- * Khi hàng chục con quái bu quanh người chơi hoặc kẹt sát góc tường cùng lúc:
- * nếu chỉ tách từng cặp 1 lần, việc đẩy con A ra khỏi con B có thể làm con A chớm đụng con C
- * hoặc chạm mép tường. Lặp tối đa {@value #MAX_ITERATIONS} lượt với cơ chế <b>thoát sớm (early exit)</b>
- * giúp đạt cả hai mục tiêu: bình thường chỉ mất 1–2 lượt đã xong, còn khi quái sinh dồn cục
- * thành một đám vẫn tách rời hoàn toàn (không chồng lên nhau, không đè nhân vật, không lọt tường).
- *
- * <p><b>2. Nguyên lý OOP / Design Pattern áp dụng:</b>
- * <ul>
- *   <li><b>Single Responsibility Principle (SRP):</b> {@link Monster} xử lý hành vi của riêng
- *       từng con; {@code MonsterCollisionSystem} trong package {@code systems} chịu trách nhiệm
- *       điều phối va chạm cấp toàn cục cho cả danh sách quái trong Game Loop.</li>
- *   <li><b>Polymorphism:</b> Duyệt {@link Obstacle} qua interface chung nên hoạt động với mọi loại
- *       địa hình ({@code RectObstacle}, {@code CircleObstacle}, hay Tile của thành viên khác).</li>
- * </ul>
- *
- * <p><b>3. Cách sửa / mở rộng code sau này:</b>
- * <ul>
- *   <li>Trong vòng lặp game chính của nhóm, sau khi gọi {@code monster.update(dt, ctx)} cho toàn bộ
- *       quái, chỉ cần gọi 1 dòng: {@code MonsterCollisionSystem.resolveAll(monsters, ctx, 0, 0, mapW, mapH)}.</li>
- *   <li>Nếu game có hàng nghìn quái cần tối ưu tốc độ hơn \(O(N^2)\), có thể thay vòng lặp cặp
- *       bên trong bằng Spatial Hash Grid mà không cần đổi chữ ký hàm {@code resolveAll}.</li>
- * </ul>
+ * Hệ thống giải quyết va chạm đa lượt (tối đa {@value #MAX_ITERATIONS} lượt, tự thoát sớm
+ * khi hết va chạm) cho toàn bộ đàn quái vật: tách Quái–Quái, Quái–Nhân vật, Quái–Địa hình
+ * và giữ trong giới hạn bản đồ.
  */
 public final class MonsterCollisionSystem {
 

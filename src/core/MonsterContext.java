@@ -6,33 +6,9 @@ import entities.Obstacle;
 import java.util.Collections;
 
 /**
- * Giao diện cầu nối giữa Quái vật (package entities) và Thế giới/Hệ thống bên ngoài.
- *
- * <p><b>1. Tác dụng:</b>
- * Cung cấp các hàm tối thiểu mà một con quái cần để tương tác với game:
- * biết mục tiêu (Player) đang đứng ở đâu, báo gây sát thương cận chiến,
- * yêu cầu sinh đạn (cho quái đánh xa/Boss), triệu hồi quái con (cho Boss),
- * và báo khi quái bị tiêu diệt để hệ thống cộng điểm/kinh nghiệm/kills.
- *
- * <p><b>2. Nguyên lý OOP / Design Pattern áp dụng:</b>
- * <ul>
- *   <li><b>Abstraction (Tính trừu tượng):</b> Chỉ định nghĩa "quái cần làm gì",
- *       không quan tâm thế giới bên ngoài lưu Player hay đạn bằng cấu trúc gì.</li>
- *   <li><b>Dependency Inversion Principle (DIP - chữ D trong SOLID):</b>
- *       Module cấp cao/độc lập ({@code entities.Monster}) KHÔNG phụ thuộc trực tiếp vào
- *       class {@code World} hay {@code Player} cụ thể của thành viên khác. Cả hai bên
- *       cùng phụ thuộc vào interface {@code MonsterContext}. Nhờ vậy bạn có thể viết
- *       {@code MockMonsterContext} để test quái vật ngay cả khi nhóm chưa code xong bản đồ!</li>
- * </ul>
- *
- * <p><b>3. Cách sửa / mở rộng code sau này:</b>
- * <ul>
- *   <li>Nếu sau này game cần quái vật né tường hoặc rơi vật phẩm, bạn chỉ cần thêm method
- *       vào đây (ví dụ: {@code boolean isWalkable(double x, double y)} hoặc
- *       {@code void dropLoot(double x, double y, MonsterType type)}).</li>
- *   <li>Khi ghép với code của bạn làm World/Systems, bảo bạn đó {@code implements MonsterContext}
- *       vào class {@code GameWorld} hoặc {@code GameplayController}.</li>
- * </ul>
+ * Giao diện cầu nối giữa Quái vật (package {@code entities}) và Thế giới/Hệ thống bên ngoài.
+ * Cung cấp tọa độ mục tiêu (Player), ranh giới bản đồ, danh sách vật cản/quái vật,
+ * các lệnh gây sát thương cận chiến, bắn đạn, triệu hồi quái con và thông báo khi quái bị tiêu diệt.
  */
 public interface MonsterContext {
 
@@ -93,11 +69,7 @@ public interface MonsterContext {
     /**
      * Trả về bán kính hitbox của mục tiêu (Nhân vật/Player) để quái vật không đi đè lên người chơi.
      *
-     * <p><b>Nguyên lý OOP (Java 8+ Interface Default Method):</b>
-     * Cung cấp cài đặt mặc định {@code 0.0} để các lớp mock cũ hoặc bản test tối giản
-     * không bị lỗi biên dịch khi chưa cần kiểm tra va chạm với thân nhân vật.
-     *
-     * @return bán kính hitbox của nhân vật (pixel); {@code 0.0} nếu coi nhân vật như điểm
+     * @return bán kính hitbox của nhân vật (pixel); mặc định {@code 0.0}
      */
     default double getTargetRadius() {
         return 0.0;
