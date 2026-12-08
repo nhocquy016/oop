@@ -1,0 +1,6 @@
+/bin/
+*.class
+*.jar
+/sources.txt
+/previews/
+.metadata/

@@ -1,0 +1,688 @@
+package monsters;
+
+import core.MonsterContext;
+import core.Waypoint;
+import data.MonsterStats;
+import data.MonsterType;
+import data.WaveConfig;
+import entities.BossMonster;
+import entities.BurnEffect;
+import entities.CircleObstacle;
+import entities.Monster;
+import entities.MonsterFactory;
+import entities.Obstacle;
+import entities.RectObstacle;
+import entities.SlowEffect;
+import java.awt.Graphics2D;
+import java.awt.image.BufferedImage;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Random;
+import systems.AStarPathfinder;
+import systems.MonsterCollisionSystem;
+import systems.WaveSpawner;
+import ui.MonsterRenderer;
+
+/**
+ * Bộ kiểm thử tự động (chạy được ngay ở chế độ headless, không cần JUnit hay bản đồ thế giới).
+ *
+ * <p><b>1. Tác dụng:</b>
+ * Dùng một {@link MockMonsterContext} giả lập người chơi đứng tại tọa độ định sẵn để kiểm chứng
+ * 8 kịch bản quan trọng của hệ thống quái vật:
+ * <ol>
+ *   <li>Factory tạo đủ 5 loại quái &amp; công thức scale chỉ số theo Wave.</li>
+ *   <li>{@code ChaseMovement} tiến lại gần mục tiêu và không bị {@code NaN} khi chạm tâm.</li>
+ *   <li>{@code KeepDistanceMovement} tiến/lùi đúng khoảng và {@code RangedAttack} bắn đạn.</li>
+ *   <li>{@code MeleeAttack} gây sát thương đúng cooldown.</li>
+ *   <li>{@code SlowEffect} giảm tốc rồi hồi phục khi hết hạn; {@code BurnEffect} rút máu và kích hoạt chết.</li>
+ *   <li>{@code BossMonster} chuyển Phase 2 ở &le; 50% máu, tăng tốc, bắn 5 tia và gọi 3 đệ tử.</li>
+ *   <li>{@code onMonsterKilled} chỉ gọi đúng 1 lần dù bị đánh tiếp sau khi chết.</li>
+ *   <li>{@code MonsterRenderer} vẽ cả 5 loại quái lên ảnh mà không ném ngoại lệ.</li>
+ * </ol>
+ */
+public class MonsterSystemTest {
+
+    private static final class SpawnedProjectile {
+        final double x;
+        final double y;
+        final double vx;
+        final double vy;
+        final double damage;
+        final double radius;
+
+        SpawnedProjectile(double x, double y, double vx, double vy, double damage, double radius) {
+            this.x = x;
+            this.y = y;
+            this.vx = vx;
+            this.vy = vy;
+            this.damage = damage;
+            this.radius = radius;
+        }
+    }
+
+    private static final class SummonedMinion {
+        final MonsterType type;
+        final double x;
+        final double y;
+
+        SummonedMinion(MonsterType type, double x, double y) {
+            this.type = type;
+            this.x = x;
+            this.y = y;
+        }
+    }
+
+    /**
+     * Ngữ cảnh giả lập (Mock) cài đặt {@link MonsterContext} để ghi nhận mọi tương tác từ quái vật.
+     */
+    private static final class MockMonsterContext implements MonsterContext {
+        double targetX = 0.0;
+        double targetY = 0.0;
+        double targetRadius = 0.0;
+        double worldMinX = 0.0;
+        double worldMinY = 0.0;
+        double worldMaxX = 0.0;
+        double worldMaxY = 0.0;
+        double totalMeleeDamage = 0.0;
+        int meleeHits = 0;
+        int killCallbacks = 0;
+        int totalScoreEarned = 0;
+        int totalExpEarned = 0;
+        final List<SpawnedProjectile> projectiles = new ArrayList<>();
+        final List<SummonedMinion> minions = new ArrayList<>();
+        final List<Monster> monsters = new ArrayList<>();
+        final List<Obstacle> obstacles = new ArrayList<>();
+
+        @Override
+        public double getTargetX() {
+            return targetX;
+        }
+
+        @Override
+        public double getTargetY() {
+            return targetY;
+        }
+
+        @Override
+        public double getTargetRadius() {
+            return targetRadius;
+        }
+
+        @Override
+        public Iterable<Monster> getMonsters() {
+            return monsters;
+        }
+
+        @Override
+        public Iterable<? extends Obstacle> getObstacles() {
+            return obstacles;
+        }
+
+        @Override
+        public double getWorldMinX() {
+            return worldMinX;
+        }
+
+        @Override
+        public double getWorldMinY() {
+            return worldMinY;
+        }
+
+        @Override
+        public double getWorldMaxX() {
+            return worldMaxX;
+        }
+
+        @Override
+        public double getWorldMaxY() {
+            return worldMaxY;
+        }
+
+        @Override
+        public void dealMeleeDamage(double damage) {
+            meleeHits++;
+            totalMeleeDamage += damage;
+        }
+
+        @Override
+        public void spawnProjectile(double x, double y, double vx, double vy, double damage, double radius) {
+            projectiles.add(new SpawnedProjectile(x, y, vx, vy, damage, radius));
+        }
+
+        @Override
+        public void summonMinion(MonsterType type, double x, double y) {
+            minions.add(new SummonedMinion(type, x, y));
+        }
+
+        @Override
+        public void onMonsterKilled(Monster monster, int score, int exp) {
+            killCallbacks++;
+            totalScoreEarned += score;
+            totalExpEarned += exp;
+        }
+    }
+
+    public static void main(String[] args) {
+        testFactoryAndWaveScaling();
+        testChaseMovementAndZeroDistanceGuard();
+        testKeepDistanceAndRangedAttack();
+        testMeleeAttackCooldown();
+        testStatusEffectsSlowAndBurn();
+        testBossPhaseTransition();
+        testKillCallbackFiresOnce();
+        testRendererHeadlessSmoke();
+        testMonsterMonsterSeparationAndMassRatio();
+        testMonsterPlayerNoOverlapAndMeleeReach();
+        testMonsterTerrainSlidingAndDeflection();
+        testCrowdCollisionSystemSolver();
+        testAStarUShapedWallTrapEscape();
+        testAStarRadiusAwareClearance();
+        testRangedAStarRepositionAroundWall();
+        testWaveSpawnerSafePlacementAndMaxAlive();
+        testWaveProgressionAndBossSpawn();
+        testWaveSpawnerResetAndRoguelikeVariance();
+        System.out.println("ALL 18 MONSTER SYSTEM TESTS PASSED!");
+    }
+
+    private static void testFactoryAndWaveScaling() {
+        for (MonsterType type : MonsterType.values()) {
+            Monster w1 = MonsterFactory.create(type, 100, 100, 1);
+            Monster w5 = MonsterFactory.create(type, 100, 100, 5);
+            assertTrue(w1 != null && w5 != null, "Factory phai tao duoc " + type);
+            assertTrue(w5.getMaxHp() > w1.getMaxHp(), "Wave 5 HP phai lon hon Wave 1 cho " + type);
+            assertTrue(w5.getDamage() > w1.getDamage(), "Wave 5 Damage phai lon hon Wave 1 cho " + type);
+        }
+        Monster boss = MonsterFactory.create(MonsterType.FROST_BOSS, 0, 0, 1);
+        assertTrue(boss instanceof BossMonster, "FROST_BOSS phai la instance cua BossMonster");
+        MonsterStats s1 = MonsterStats.defaultsFor(MonsterType.CHASER).scaleForWave(1);
+        assertClose(s1.getMaxHp(), 60.0, 1e-6, "Wave 1 giu nguyen HP goc");
+        System.out.println("[PASS] 1. Factory creation & Wave scaling");
+    }
+
+    private static void testChaseMovementAndZeroDistanceGuard() {
+        MockMonsterContext ctx = new MockMonsterContext();
+        ctx.targetX = 300.0;
+        ctx.targetY = 400.0;
+
+        Monster chaser = MonsterFactory.create(MonsterType.CHASER, 0.0, 0.0, 1);
+        double initialDist = chaser.distanceTo(ctx.targetX, ctx.targetY);
+
+        chaser.update(0.5, ctx);
+        double newDist = chaser.distanceTo(ctx.targetX, ctx.targetY);
+        assertTrue(newDist < initialDist, "ChaseMovement phai giam khoang cach toi muc tieu");
+        assertTrue(!Double.isNaN(chaser.getX()) && !Double.isNaN(chaser.getY()), "Toa do khong duoc NaN");
+
+        // Kiểm tra khi quái đã đứng trùng khít tâm người chơi
+        chaser.setPosition(ctx.targetX, ctx.targetY);
+        chaser.update(0.016, ctx);
+        assertTrue(!Double.isNaN(chaser.getX()) && !Double.isNaN(chaser.getY()), "Khong duoc NaN khi dist == 0");
+        System.out.println("[PASS] 2. ChaseMovement & Zero-distance NaN guard");
+    }
+
+    private static void testKeepDistanceAndRangedAttack() {
+        MockMonsterContext ctx = new MockMonsterContext();
+        ctx.targetX = 0.0;
+        ctx.targetY = 0.0;
+
+        // Quái RANGED khởi tạo ở khoảng cách 400 (xa hơn maxRange=230) -> phải tiến lại gần
+        Monster farRanged = MonsterFactory.create(MonsterType.RANGED, 400.0, 0.0, 1);
+        farRanged.update(0.5, ctx);
+        assertTrue(farRanged.getX() < 400.0, "Ranged qua xa phai tien lai gan");
+
+        // Quái RANGED ở khoảng cách 50 (gần hơn minRange=150) -> phải lùi ra xa & vẫn bắn đạn
+        Monster closeRanged = MonsterFactory.create(MonsterType.RANGED, 50.0, 0.0, 1);
+        closeRanged.update(0.2, ctx);
+        assertTrue(closeRanged.getX() > 50.0, "Ranged qua gan phai lui ra xa");
+        assertTrue(ctx.projectiles.size() == 1, "Ranged trong tam phai ban 1 vien dan");
+        assertTrue(ctx.projectiles.get(0).vx < 0.0, "Dan phai bay ve phia targetX=0 (vx < 0)");
+        System.out.println("[PASS] 3. KeepDistanceMovement & RangedAttack");
+    }
+
+    private static void testMeleeAttackCooldown() {
+        MockMonsterContext ctx = new MockMonsterContext();
+        ctx.targetX = 10.0;
+        ctx.targetY = 0.0;
+
+        Monster chaser = MonsterFactory.create(MonsterType.CHASER, 0.0, 0.0, 1);
+        // Frame 1: đủ gần và cooldown = 0 -> đánh ngay phát 1
+        chaser.update(0.1, ctx);
+        assertTrue(ctx.meleeHits == 1, "Phai danh trung phat dau tien");
+
+        // Frame 2 sau 0.2s (chưa hết cooldown 0.9s) -> chưa được đánh thêm
+        chaser.update(0.2, ctx);
+        assertTrue(ctx.meleeHits == 1, "Chua het cooldown khong duoc danh");
+
+        // Chờ qua 0.8s nữa (tổng 1.0s > 0.9s) -> đánh phát thứ 2
+        chaser.update(0.8, ctx);
+        assertTrue(ctx.meleeHits == 2, "Het cooldown phai danh phat thu 2");
+        System.out.println("[PASS] 4. MeleeAttack cooldown timing");
+    }
+
+    private static void testStatusEffectsSlowAndBurn() {
+        MockMonsterContext ctx = new MockMonsterContext();
+        ctx.targetX = 1000.0;
+        ctx.targetY = 0.0;
+
+        Monster tank = MonsterFactory.create(MonsterType.TANK, 0.0, 0.0, 1);
+        double normalSpeed = tank.getBaseSpeed();
+
+        tank.addStatusEffect(new SlowEffect(0.5, 1.0));
+        assertClose(tank.getEffectiveSpeed(), normalSpeed * 0.5, 1e-6, "Slow 0.5 phai giam mot nua toc do");
+
+        // Sau 1.1s hiệu ứng Slow hết hạn -> tốc độ trở lại bình thường
+        tank.update(0.6, ctx);
+        tank.update(0.5, ctx);
+        assertClose(tank.getEffectiveSpeed(), normalSpeed, 1e-6, "Het Slow toc do phai hoi phuc");
+
+        // BurnEffect gây 100 dmg/s trong 2.5s trên Runner (30 HP) -> Runner phải chết và báo onMonsterKilled
+        Monster runner = MonsterFactory.create(MonsterType.RUNNER, 0.0, 0.0, 1);
+        runner.addStatusEffect(new BurnEffect(100.0, 2.5));
+        runner.update(0.5, ctx);
+        assertTrue(!runner.isAlive(), "Burn du sat thuong phai giet chet quai");
+        assertTrue(ctx.killCallbacks == 1, "Chet do Burn van phai goi onMonsterKilled dung 1 lan");
+        System.out.println("[PASS] 5. StatusEffects (SlowEffect & lethal BurnEffect)");
+    }
+
+    private static void testBossPhaseTransition() {
+        MockMonsterContext ctx = new MockMonsterContext();
+        ctx.targetX = 150.0;
+        ctx.targetY = 0.0;
+
+        BossMonster boss = (BossMonster) MonsterFactory.create(MonsterType.FROST_BOSS, 0.0, 0.0, 1);
+        double phase1Speed = boss.getBaseSpeed();
+        assertTrue(boss.getCurrentPhase() == 1, "Boss bat dau o Phase 1");
+
+        // Phase 1 bắn 3 viên đạn
+        boss.update(0.1, ctx);
+        assertTrue(ctx.projectiles.size() == 3, "Boss Phase 1 phai ban 3 vien dan");
+        ctx.projectiles.clear();
+
+        // Gây sát thương đưa Boss xuống 50% HP -> chuyển Phase 2, gọi 3 RUNNER, tăng tốc
+        boss.takeDamage(boss.getMaxHp() * 0.5, ctx);
+        assertTrue(boss.getCurrentPhase() == 2, "Boss <= 50% HP phai sang Phase 2");
+        assertTrue(boss.getBaseSpeed() > phase1Speed, "Phase 2 toc do phai tang");
+        assertTrue(ctx.minions.size() == 3, "Phase 2 phai trieu hoi 3 RUNNER");
+        for (SummonedMinion minion : ctx.minions) {
+            assertTrue(minion.type == MonsterType.RUNNER, "Minion trieu hoi phai la RUNNER");
+        }
+
+        // Chờ qua cooldown mới -> Phase 2 bắn 5 viên đạn tỏa
+        boss.update(2.0, ctx);
+        assertTrue(ctx.projectiles.size() == 5, "Boss Phase 2 phai ban 5 vien dan");
+        System.out.println("[PASS] 6. BossMonster multi-phase transition, minions & 5-way spread");
+    }
+
+    private static void testKillCallbackFiresOnce() {
+        MockMonsterContext ctx = new MockMonsterContext();
+        Monster chaser = MonsterFactory.create(MonsterType.CHASER, 0.0, 0.0, 1);
+
+        chaser.takeDamage(9999.0, ctx);
+        chaser.takeDamage(9999.0, ctx);
+        chaser.update(0.1, ctx);
+
+        assertTrue(!chaser.isAlive(), "Quai da chet");
+        assertTrue(ctx.killCallbacks == 1, "onMonsterKilled chi duoc phep goi dung 1 lan");
+        assertTrue(ctx.totalScoreEarned == chaser.getScoreValue(), "Diem thuong chi cong 1 lan");
+        System.out.println("[PASS] 7. onMonsterKilled idempotency (fires at most once)");
+    }
+
+    private static void testRendererHeadlessSmoke() {
+        MonsterRenderer renderer = new MonsterRenderer();
+        BufferedImage canvas = new BufferedImage(400, 300, BufferedImage.TYPE_INT_ARGB);
+        Graphics2D g = canvas.createGraphics();
+        try {
+            int x = 50;
+            for (MonsterType type : MonsterType.values()) {
+                Monster m = MonsterFactory.create(type, x, 150, 1);
+                m.addStatusEffect(new SlowEffect(0.5, 2.0));
+                m.addStatusEffect(new BurnEffect(1.0, 2.0));
+                renderer.render(g, m);
+                x += 70;
+            }
+        } finally {
+            g.dispose();
+        }
+        System.out.println("[PASS] 8. MonsterRenderer headless smoke test");
+    }
+
+    private static void testMonsterMonsterSeparationAndMassRatio() {
+        MockMonsterContext ctx = new MockMonsterContext();
+        // Trường hợp 1: Hai quái sinh trùng khít tâm (100, 100) phải tự tách ra mà không lỗi NaN
+        Monster c1 = MonsterFactory.create(MonsterType.CHASER, 100.0, 100.0, 1);
+        Monster c2 = MonsterFactory.create(MonsterType.CHASER, 100.0, 100.0, 1);
+        ctx.monsters.add(c1);
+        ctx.monsters.add(c2);
+        c1.resolveCollisions(ctx);
+        assertTrue(!c1.overlaps(c2), "Hai quai sinh trung tam phai tach nhau ra");
+        assertTrue(!Double.isNaN(c1.getX()) && !Double.isNaN(c2.getX()), "Khong duoc NaN khi tach trung tam");
+
+        // Trường hợp 2: Tank (r=24, nặng hơn) đụng Runner (r=12, nhẹ hơn) -> Runner bị đẩy xa hơn Tank
+        Monster tank = MonsterFactory.create(MonsterType.TANK, 200.0, 200.0, 1);
+        Monster runner = MonsterFactory.create(MonsterType.RUNNER, 218.0, 200.0, 1);
+        double tankStartX = tank.getX();
+        double runnerStartX = runner.getX();
+        tank.resolveOverlapWithEntity(runner);
+        double tankMoved = Math.abs(tank.getX() - tankStartX);
+        double runnerMoved = Math.abs(runner.getX() - runnerStartX);
+        assertTrue(!tank.overlaps(runner), "Tank va Runner khong duoc chong len nhau");
+        assertTrue(runnerMoved > tankMoved * 2.0, "Runner nhe hon phai bi day xa hon Tank");
+        System.out.println("[PASS] 9. Monster-Monster separation & mass-weighted push");
+    }
+
+    private static void testMonsterPlayerNoOverlapAndMeleeReach() {
+        MockMonsterContext ctx = new MockMonsterContext();
+        ctx.targetX = 300.0;
+        ctx.targetY = 300.0;
+        ctx.targetRadius = 14.0;
+
+        // Tank (r=24, range=32) đứng sát bên phải Player (310, 300) và đuổi trong nhiều frame
+        Monster tank = MonsterFactory.create(MonsterType.TANK, 310.0, 300.0, 1);
+        ctx.monsters.add(tank);
+        for (int i = 0; i < 10; i++) {
+            tank.update(0.05, ctx);
+        }
+
+        double distToPlayer = tank.distanceTo(ctx.targetX, ctx.targetY);
+        assertTrue(!tank.overlapsCircle(ctx.targetX, ctx.targetY, ctx.targetRadius),
+                "Quai khong duoc di chong len hitbox nhan vat");
+        assertTrue(distToPlayer >= tank.getRadius() + ctx.targetRadius - 1e-5,
+                "Khoang cach tam phai >= rQuai + rNhanVat");
+        assertTrue(ctx.meleeHits >= 1,
+                "Du khong de len nguoi choi, Tank dung sat mep van phai danh trung can chien");
+        System.out.println("[PASS] 10. Monster-Player non-overlap & surface melee reach");
+    }
+
+    private static void testMonsterTerrainSlidingAndDeflection() {
+        // Phần A: Trượt dọc theo tường chữ nhật (RectObstacle)
+        MockMonsterContext wallCtx = new MockMonsterContext();
+        wallCtx.targetX = 220.0;
+        wallCtx.targetY = 180.0;
+        wallCtx.targetRadius = 14.0;
+
+        RectObstacle wall = new RectObstacle(100.0, 0.0, 40.0, 200.0);
+        wallCtx.obstacles.add(wall);
+
+        Monster chaserWall = MonsterFactory.create(MonsterType.CHASER, 80.0, 50.0, 1);
+        wallCtx.monsters.add(chaserWall);
+
+        for (int i = 0; i < 30; i++) {
+            chaserWall.update(0.05, wallCtx);
+            assertTrue(!wall.overlaps(chaserWall), "Quai khong duoc xuyen vao tuong RectObstacle");
+        }
+        assertTrue(chaserWall.getY() > 50.0, "Quai cham tuong phai truot doc xuong duoi ve phia Player");
+
+        // Phần B: Lách quanh tảng đá hình tròn (CircleObstacle)
+        MockMonsterContext rockCtx = new MockMonsterContext();
+        rockCtx.targetX = 260.0;
+        rockCtx.targetY = 115.0;
+        rockCtx.targetRadius = 14.0;
+
+        CircleObstacle rock = new CircleObstacle(150.0, 100.0, 25.0);
+        rockCtx.obstacles.add(rock);
+
+        Monster chaserRock = MonsterFactory.create(MonsterType.CHASER, 100.0, 105.0, 1);
+        rockCtx.monsters.add(chaserRock);
+
+        for (int i = 0; i < 30; i++) {
+            chaserRock.update(0.05, rockCtx);
+            assertTrue(!rock.overlaps(chaserRock), "Quai khong duoc xuyen vao tang da CircleObstacle");
+        }
+        assertTrue(chaserRock.getX() > 100.0, "Quai phai lach qua tang da tien ve phia Player");
+        System.out.println("[PASS] 11. Monster-Terrain (Rect wall sliding & Circle deflection)");
+    }
+
+    private static void testCrowdCollisionSystemSolver() {
+        MockMonsterContext ctx = new MockMonsterContext();
+        ctx.targetX = 180.0;
+        ctx.targetY = 200.0;
+        ctx.targetRadius = 14.0;
+
+        RectObstacle wall = new RectObstacle(230.0, 120.0, 35.0, 160.0);
+        ctx.obstacles.add(wall);
+
+        List<Monster> crowd = new ArrayList<>();
+        // Sinh 10 con quái dồn cục trong hành lang chật (36px) giữa tường và người chơi
+        for (int i = 0; i < 10; i++) {
+            MonsterType type = (i % 2 == 0) ? MonsterType.CHASER : MonsterType.RUNNER;
+            crowd.add(MonsterFactory.create(type, 205.0 + (i % 3) * 2.0, 195.0 + (i % 2) * 2.0, 1));
+        }
+
+        MonsterCollisionSystem.resolveAll(crowd, ctx, 0.0, 0.0, 800.0, 600.0);
+
+        for (int i = 0; i < crowd.size(); i++) {
+            Monster m1 = crowd.get(i);
+            assertTrue(!m1.overlapsCircle(ctx.targetX, ctx.targetY, ctx.targetRadius),
+                    "Khong con quai nao duoc de len Player");
+            assertTrue(!wall.overlaps(m1), "Khong con quai nao duoc lot vao tuong");
+            for (int j = i + 1; j < crowd.size(); j++) {
+                Monster m2 = crowd.get(j);
+                assertTrue(!m1.overlaps(m2), "Khong cap quai nao trong bay duoc chong len nhau");
+            }
+        }
+        System.out.println("[PASS] 12. MonsterCollisionSystem crowd multi-pass solver");
+    }
+
+    private static void testAStarUShapedWallTrapEscape() {
+        MockMonsterContext ctx = new MockMonsterContext();
+        ctx.worldMinX = 0.0;
+        ctx.worldMinY = 0.0;
+        ctx.worldMaxX = 500.0;
+        ctx.worldMaxY = 400.0;
+        ctx.targetX = 340.0;
+        ctx.targetY = 200.0;
+        ctx.targetRadius = 14.0;
+
+        // Xây hốc tường chữ U quay miệng sang trái: tường lưng ở x=220, hai tay vươn về x=140
+        RectObstacle backWall = new RectObstacle(220.0, 120.0, 30.0, 160.0);
+        RectObstacle topArm = new RectObstacle(140.0, 120.0, 80.0, 25.0);
+        RectObstacle bottomArm = new RectObstacle(140.0, 255.0, 80.0, 25.0);
+        ctx.obstacles.add(backWall);
+        ctx.obstacles.add(topArm);
+        ctx.obstacles.add(bottomArm);
+
+        // Chaser (r=16) nằm kẹt bên trong hốc chữ U tại (180, 200), Player ở phía bên kia (340, 200)
+        Monster chaser = MonsterFactory.create(MonsterType.CHASER, 180.0, 200.0, 1);
+        ctx.monsters.add(chaser);
+
+        double minXVisited = chaser.getX();
+        for (int i = 0; i < 160; i++) {
+            chaser.update(0.05, ctx);
+            minXVisited = Math.min(minXVisited, chaser.getX());
+            assertTrue(!backWall.overlaps(chaser), "Chaser khong duoc xuyen tuong lung chu U");
+            assertTrue(!topArm.overlaps(chaser), "Chaser khong duoc xuyen canh tren chu U");
+            assertTrue(!bottomArm.overlaps(chaser), "Chaser khong duoc xuyen canh duoi chu U");
+            if (ctx.meleeHits >= 1) {
+                break;
+            }
+        }
+
+        assertTrue(minXVisited < 128.0,
+                "A* phai dan quai di lui ra khoi mieng chu U (minX=" + minXVisited + ")");
+        assertTrue(ctx.meleeHits >= 1,
+                "Sau khi vong qua chu U, Chaser phai toi danh trung Player");
+        System.out.println("[PASS] 13. A* U-shaped dead-end trap escape");
+    }
+
+    private static void testAStarRadiusAwareClearance() {
+        MockMonsterContext ctx = new MockMonsterContext();
+        ctx.worldMinX = 0.0;
+        ctx.worldMinY = 0.0;
+        ctx.worldMaxX = 480.0;
+        ctx.worldMaxY = 400.0;
+
+        // Hai bức tường chừa một khe hẹp rộng 40px ở chính giữa (y = [180, 220])
+        ctx.obstacles.add(new RectObstacle(200.0, 60.0, 30.0, 120.0));
+        ctx.obstacles.add(new RectObstacle(200.0, 220.0, 30.0, 120.0));
+
+        // Runner (r=12, đường kính 24px) chui lọt khe 40px -> đi thẳng qua giữa (170 <= y <= 230)
+        List<Waypoint> runnerPath = AStarPathfinder.findPath(100.0, 200.0, 350.0, 200.0, 12.0, ctx);
+        assertTrue(!runnerPath.isEmpty(), "Runner phai tim duoc duong");
+        for (Waypoint wp : runnerPath) {
+            assertTrue(wp.getY() >= 170.0 && wp.getY() <= 230.0,
+                    "Runner nho phai chui qua khe 40px thay vi di vong (y=" + wp.getY() + ")");
+        }
+
+        // Boss (r=36, đường kính 72px) KHÔNG lọt khe 40px -> bắt buộc tìm đường vòng bên ngoài tường
+        List<Waypoint> bossPath = AStarPathfinder.findPath(100.0, 200.0, 350.0, 200.0, 36.0, ctx);
+        assertTrue(!bossPath.isEmpty(), "Frost Boss phai tim duoc duong vong");
+        boolean wentAroundOutside = false;
+        for (Waypoint wp : bossPath) {
+            if (wp.getY() < 60.0 || wp.getY() > 340.0) {
+                wentAroundOutside = true;
+                break;
+            }
+        }
+        assertTrue(wentAroundOutside, "Frost Boss (r=36) phai di vong ra ngoai thay vi chui khe 40px");
+        System.out.println("[PASS] 14. A* radius-aware clearance (Runner gap vs Boss detour)");
+    }
+
+    private static void testRangedAStarRepositionAroundWall() {
+        MockMonsterContext ctx = new MockMonsterContext();
+        ctx.worldMinX = 0.0;
+        ctx.worldMinY = 0.0;
+        ctx.worldMaxX = 480.0;
+        ctx.worldMaxY = 400.0;
+        ctx.targetX = 260.0;
+        ctx.targetY = 200.0;
+        ctx.targetRadius = 14.0;
+
+        // Tường chắn ngay giữa Ranged (140, 200) và Player (260, 200), dù khoảng cách 120 <= maxRange 230
+        RectObstacle wall = new RectObstacle(190.0, 120.0, 30.0, 160.0);
+        ctx.obstacles.add(wall);
+
+        Monster ranged = MonsterFactory.create(MonsterType.RANGED, 140.0, 200.0, 1);
+        ctx.monsters.add(ranged);
+
+        boolean gainedClearShot = false;
+        for (int i = 0; i < 120; i++) {
+            ranged.update(0.05, ctx);
+            assertTrue(!wall.overlaps(ranged), "Ranged khong duoc xuyen tuong");
+            if (AStarPathfinder.hasLineOfSight(
+                    ranged.getX(), ranged.getY(), ctx.targetX, ctx.targetY, 4.0, ctx.obstacles)) {
+                gainedClearShot = true;
+                break;
+            }
+        }
+
+        assertTrue(gainedClearShot,
+                "Ranged dung A* phai di vong qua tuong de lay tam nhin ban thang ve phia Player");
+        System.out.println("[PASS] 15. Ranged A* repositioning around wall for line-of-sight");
+    }
+
+    private static void testWaveSpawnerSafePlacementAndMaxAlive() {
+        MockMonsterContext ctx = new MockMonsterContext();
+        ctx.worldMinX = 0.0;
+        ctx.worldMinY = 0.0;
+        ctx.worldMaxX = 960.0;
+        ctx.worldMaxY = 540.0;
+        ctx.targetX = 480.0;
+        ctx.targetY = 270.0;
+        ctx.targetRadius = 14.0;
+
+        RectObstacle wall = new RectObstacle(200.0, 140.0, 120.0, 160.0);
+        CircleObstacle rock = new CircleObstacle(700.0, 270.0, 45.0);
+        ctx.obstacles.add(wall);
+        ctx.obstacles.add(rock);
+
+        WaveSpawner spawner = new WaveSpawner(null, new Random(42L));
+        List<Monster> enemies = new ArrayList<>();
+
+        // Chạy 30 bước mỗi bước 0.5s (tổng 15s trong Wave 1, maxAlive=12)
+        for (int i = 0; i < 30; i++) {
+            List<Monster> newlySpawned = spawner.updateAndAppend(0.5, enemies, ctx);
+            for (Monster m : newlySpawned) {
+                assertTrue(!wall.overlaps(m), "Quai moi sinh khong duoc de len tuong");
+                assertTrue(!rock.overlaps(m), "Quai moi sinh khong duoc de len tang da");
+                assertTrue(!m.overlapsCircle(ctx.targetX, ctx.targetY, ctx.targetRadius),
+                        "Quai moi sinh khong duoc de len Player");
+                assertTrue(m.distanceTo(ctx.targetX, ctx.targetY) >= m.getRadius() + ctx.targetRadius + 40.0,
+                        "Quai moi sinh phai giu khoang cach an toan quanh Player");
+            }
+        }
+
+        int maxAllowed = WaveConfig.forWave(1).getMaxAlive();
+        assertTrue(enemies.size() > 0 && enemies.size() <= maxAllowed,
+                "So quai song phai nam trong gioi han maxAlive=" + maxAllowed + ", actual=" + enemies.size());
+        System.out.println("[PASS] 16. WaveSpawner safe spawn placement & maxAlive cap");
+    }
+
+    private static void testWaveProgressionAndBossSpawn() {
+        MockMonsterContext ctx = new MockMonsterContext();
+        ctx.worldMinX = 0.0;
+        ctx.worldMinY = 0.0;
+        ctx.worldMaxX = 960.0;
+        ctx.worldMaxY = 540.0;
+        ctx.targetX = 480.0;
+        ctx.targetY = 270.0;
+        ctx.targetRadius = 14.0;
+
+        WaveSpawner spawner = new WaveSpawner(null, new Random(7L));
+        List<Monster> enemies = new ArrayList<>();
+
+        // Wave 1 (25s) + Wave 2 (30s) = 55s -> bước sang Wave 3 (có FROST_BOSS)
+        // Chạy 56 giây (112 bước x 0.5s), cứ mỗi lượt xóa bớt quái thường để maxAlive không chặn sinh mới
+        int bossCount = 0;
+        for (int i = 0; i < 112; i++) {
+            List<Monster> spawned = spawner.update(0.5, enemies, ctx);
+            for (Monster m : spawned) {
+                if (m.getType() == MonsterType.FROST_BOSS) {
+                    bossCount++;
+                }
+            }
+            enemies.addAll(spawned);
+            if (enemies.size() > 10) {
+                enemies.subList(0, 5).clear();
+            }
+        }
+
+        assertTrue(spawner.getCurrentWave() == 3, "Sau 56s phai dang o Wave 3 (actual=" + spawner.getCurrentWave() + ")");
+        assertTrue(bossCount == 1, "Wave 3 phai sinh dung 1 FROST_BOSS (actual=" + bossCount + ")");
+        assertTrue(spawner.isBossSpawnedForCurrentWave(), "Co bao da sinh Boss Wave 3 phai bat");
+        System.out.println("[PASS] 17. WaveSpawner time progression & Wave 3 Boss spawn");
+    }
+
+    private static void testWaveSpawnerResetAndRoguelikeVariance() {
+        MockMonsterContext ctx = new MockMonsterContext();
+        ctx.worldMinX = 0.0;
+        ctx.worldMinY = 0.0;
+        ctx.worldMaxX = 960.0;
+        ctx.worldMaxY = 540.0;
+        ctx.targetX = 480.0;
+        ctx.targetY = 270.0;
+        ctx.targetRadius = 14.0;
+
+        WaveSpawner spawner = new WaveSpawner();
+        List<Monster> run1 = new ArrayList<>();
+        for (int i = 0; i < 60; i++) {
+            spawner.updateAndAppend(0.5, run1, ctx);
+        }
+        assertTrue(spawner.getCurrentWave() >= 2, "Luot 1 da tien sang Wave >= 2");
+        assertTrue(spawner.getTotalElapsedTime() > 25.0, "elapsed_time phai > 25s");
+
+        // Reset khi thua và bắt đầu lượt mới
+        spawner.reset();
+        assertTrue(spawner.getCurrentWave() == 1, "Sau reset() phai ve Wave 1");
+        assertClose(spawner.getTotalElapsedTime(), 0.0, 1e-6, "Sau reset() totalElapsedTime phai = 0");
+        assertClose(spawner.getWaveElapsedTime(), 0.0, 1e-6, "Sau reset() waveElapsedTime phai = 0");
+        assertTrue(!spawner.isBossSpawnedForCurrentWave(), "Sau reset() co Boss phai ve false");
+
+        List<Monster> run2 = spawner.update(0.1, new ArrayList<>(), ctx);
+        assertTrue(run2.size() == 1, "Luot moi phai sinh quai ngay lai tu dau");
+        assertTrue(Math.hypot(run2.get(0).getX() - run1.get(0).getX(), run2.get(0).getY() - run1.get(0).getY()) > 1e-3,
+                "Luot choi moi roguelike phai sinh vi tri ngau nhien khac luot truoc");
+        System.out.println("[PASS] 18. WaveSpawner reset() & roguelike run variance");
+    }
+
+    private static void assertTrue(boolean condition, String message) {
+        if (!condition) {
+            throw new AssertionError("TEST FAILED: " + message);
+        }
+    }
+
+    private static void assertClose(double actual, double expected, double eps, String message) {
+        if (Math.abs(actual - expected) > eps) {
+            throw new AssertionError(
+                    "TEST FAILED: " + message + " (expected=" + expected + ", actual=" + actual + ")");
+        }
+    }
+}
