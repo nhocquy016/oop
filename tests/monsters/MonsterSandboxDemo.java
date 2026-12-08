@@ -36,25 +36,7 @@ import systems.MonsterCollisionSystem;
 import systems.WaveSpawner;
 import ui.MonsterRenderer;
 
-/**
- * Màn hình chạy thử tương tác (Sandbox Demo) giúp bạn quan sát trực tiếp hành vi 5 loại quái vật,
- * hệ thống va chạm không chồng lấn và đường tìm đường A* trực tiếp trên màn hình.
- *
- * <p><b>Điều khiển khi chạy demo:</b>
- * <ul>
- *   <li>Di chuyển chuột: điều khiển vị trí Player giả lập (có hitbox tròn bán kính 14px).</li>
- *   <li>Phím {@code 1..5}: sinh Chaser / Runner / Tank / Ranged / Frost Boss ở rìa màn hình.</li>
- *   <li>Phím {@code C}: sinh chùm 6 quái bên trong hốc tường chữ U để xem chúng tự tách nhau và chạy vòng ra ngoài!</li>
- *   <li>Phím {@code Z}: sinh thêm một bãi quái canh khu vực ({@link SpawnZone} + {@link GuardZoneMovement}) tại góc trên trái.</li>
- *   <li>Phím {@code A}: bật/tắt chế độ tự động sinh quái theo Wave ({@link WaveSpawner}).</li>
- *   <li>Phím {@code P}: bật/tắt hiển thị đường tìm đường A* (các đường nét mảnh màu xanh băng).</li>
- *   <li>Phím {@code SPACE}: tung đòn AoE gây 45 sát thương lên quái gần chuột (dùng để test Boss Phase 2).</li>
- *   <li>Phím {@code F}: gắn hiệu ứng đóng băng làm chậm {@link SlowEffect} lên mọi quái.</li>
- *   <li>Phím {@code B}: gắn hiệu ứng thiêu đốt {@link BurnEffect} lên mọi quái.</li>
- *   <li>Phím {@code W}: tăng Wave hiện tại (+1) để thấy quái trâu/đau hơn.</li>
- *   <li>Phím {@code R}: xóa hết và đặt lại thống kê.</li>
- * </ul>
- */
+// Cửa sổ chạy thử quái vật, va chạm, tìm đường A* và SpawnZone (di chuột = Player; 1..5 sinh quái; C cụm quái; Z bãi canh; A auto-wave; P hiện A*; SPACE đánh; F slow; B burn; W qua wave; R reset)
 public class MonsterSandboxDemo implements MonsterContext {
 
     private static final int WIDTH = 1080;

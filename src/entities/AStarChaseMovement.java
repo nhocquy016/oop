@@ -7,15 +7,7 @@ import java.util.Collections;
 import java.util.List;
 import systems.AStarPathfinder;
 
-/**
- * Chiến lược di chuyển đuổi theo mục tiêu dùng thuật toán tìm đường A* kết hợp kiểm tra tầm nhìn:
- * <ul>
- *   <li>Nếu đường thẳng tới mục tiêu không vướng {@link Obstacle} ({@link AStarPathfinder#hasLineOfSight}),
- *       quái đi thẳng trực tiếp.</li>
- *   <li>Nếu bị vật cản chắn đường, quái dùng {@link AStarPathfinder#findPath} và tính lại lộ trình
- *       định kỳ mỗi {@value #REPATH_INTERVAL}s hoặc khi mục tiêu dịch chuyển quá {@value #TARGET_MOVE_REPATH_DIST}px.</li>
- * </ul>
- */
+// Kiểu di chuyển đuổi theo nhân vật dùng A*: đường trống thì chạy thẳng, vướng tường thì tìm đường vòng bằng A*
 public class AStarChaseMovement implements MovementStrategy {
 
     private static final double REPATH_INTERVAL = 0.25;
@@ -127,7 +119,7 @@ public class AStarChaseMovement implements MovementStrategy {
         }
     }
 
-    /** Xóa lộ trình A* đang lưu (dùng khi chuyển sang đi thẳng hoặc ngắm bắn trực tiếp). */
+    // Xóa đường A* đang lưu khi chuyển sang chạy thẳng hoặc đứng ngắm bắn
     public void clearPath() {
         if (!currentPath.isEmpty()) {
             currentPath = Collections.emptyList();

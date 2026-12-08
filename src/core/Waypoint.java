@@ -1,8 +1,6 @@
 package core;
 
-/**
- * Tọa độ điểm dừng (Waypoint) 2D bất biến trên lộ trình tìm đường A* ({@link systems.AStarPathfinder}).
- */
+// Lưu tọa độ 1 điểm dừng (x, y) trên đường đi A* của quái
 public final class Waypoint {
 
     private final double x;

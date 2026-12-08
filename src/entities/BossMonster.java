@@ -4,14 +4,7 @@ import core.MonsterContext;
 import data.MonsterStats;
 import data.MonsterType;
 
-/**
- * Boss mùa đông (Winter Lord) với 2 giai đoạn chiến đấu theo ngưỡng máu:
- * <ul>
- *   <li><b>Phase 1 (HP &gt; 50%):</b> Đuổi theo mục tiêu và bắn chùm 3 tia.</li>
- *   <li><b>Phase 2 (HP &le; 50%):</b> Tăng 35% tốc độ, giảm hồi chiêu còn 75%,
- *       chuyển sang bắn 5 tia hình quạt 50 độ và triệu hồi 3 {@link MonsterType#RUNNER}.</li>
- * </ul>
- */
+// Boss mùa đông (Winter Lord): Phase 1 bắn 3 tia; khi máu <= 50% sang Phase 2 chạy nhanh hơn, bắn 5 tia và gọi 3 Runner
 public class BossMonster extends Monster {
 
     private static final double ENRAGE_HP_THRESHOLD = 0.50;
@@ -42,10 +35,7 @@ public class BossMonster extends Monster {
         }
     }
 
-    /**
-     * Kiểm tra điều kiện chuyển từ Phase 1 sang Phase 2.
-     * Chỉ kích hoạt đúng 1 lần khi Boss còn sống và tỉ lệ máu tụt xuống {@code <= 50%}.
-     */
+    // Chuyển từ Phase 1 sang Phase 2 đúng 1 lần khi máu Boss còn <= 50%
     protected void checkPhaseTransition(MonsterContext ctx) {
         if (currentPhase == 1 && isAlive() && getHpRatio() <= ENRAGE_HP_THRESHOLD) {
             currentPhase = 2;
@@ -70,9 +60,7 @@ public class BossMonster extends Monster {
         }
     }
 
-    /**
-     * @return giai đoạn hiện tại của Boss ({@code 1} hoặc {@code 2})
-     */
+    // Phase hiện tại của Boss (1 hoặc 2)
     public int getCurrentPhase() {
         return currentPhase;
     }

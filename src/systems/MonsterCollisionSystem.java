@@ -5,47 +5,20 @@ import entities.Monster;
 import entities.Obstacle;
 import java.util.List;
 
-/**
- * Hệ thống giải quyết va chạm đa lượt (tối đa {@value #MAX_ITERATIONS} lượt, tự thoát sớm
- * khi hết va chạm) cho toàn bộ đàn quái vật: tách Quái–Quái, Quái–Nhân vật, Quái–Địa hình
- * và giữ trong giới hạn bản đồ.
- */
+// Xử lý va chạm cho cả bầy quái (lặp nhiều lượt có thoát sớm): tách quái với quái, quái với nhân vật, quái với tường/đá và giữ trong map
 public final class MonsterCollisionSystem {
 
     private static final int MAX_ITERATIONS = 128;
 
     private MonsterCollisionSystem() {
-        // Lớp tiện ích hệ thống tĩnh, không cần khởi tạo đối tượng
     }
 
-    /**
-     * Giải quyết va chạm cho toàn bộ danh sách quái vật (không giới hạn biên bản đồ).
-     *
-     * @param monsters danh sách quái vật đang hoạt động
-     * @param ctx      ngữ cảnh thế giới cung cấp vị trí/bán kính nhân vật và danh sách địa hình
-     */
+    // Tách va chạm cho cả danh sách quái (không giới hạn biên map)
     public static void resolveAll(List<Monster> monsters, MonsterContext ctx) {
         resolveAll(monsters, ctx, 0.0, 0.0, 0.0, 0.0);
     }
 
-    /**
-     * Giải quyết va chạm cho toàn bộ danh sách quái vật và giữ mọi con nằm trong khung bản đồ.
-     *
-     * <p><b>Thứ tự tách trong mỗi lượt (rất quan trọng):</b>
-     * <ol>
-     *   <li>Quái vs Quái (tách cặp theo trọng lượng).</li>
-     *   <li>Quái vs Nhân vật (đẩy quái ra ngoài hitbox người chơi).</li>
-     *   <li>Quái vs Địa hình ({@link Obstacle}) — chạy sau cùng để địa hình luôn bất khả xâm phạm.</li>
-     *   <li>Giới hạn biên bản đồ ({@code clampToBounds}) nếu có truyền khung bản đồ hợp lệ.</li>
-     * </ol>
-     *
-     * @param monsters danh sách quái vật đang hoạt động
-     * @param ctx      ngữ cảnh thế giới
-     * @param minX     biên trái bản đồ
-     * @param minY     biên trên bản đồ
-     * @param maxX     biên phải bản đồ (nếu {@code maxX <= minX} hoặc {@code maxY <= minY} sẽ bỏ qua clamp biên)
-     * @param maxY     biên dưới bản đồ
-     */
+    // Tách va chạm cho cả danh sách quái và giữ mọi con nằm trong biên map [minX, maxX] x [minY, maxY]
     public static void resolveAll(
             List<Monster> monsters,
             MonsterContext ctx,

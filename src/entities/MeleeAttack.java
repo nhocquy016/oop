@@ -2,10 +2,7 @@ package entities;
 
 import core.MonsterContext;
 
-/**
- * Chiến lược tấn công cận chiến: đếm ngược hồi chiêu theo {@code dt} và gây sát thương
- * khi khoảng cách tới mép hitbox mục tiêu nằm trong {@code attackRange}.
- */
+// Kiểu đánh cận chiến: đếm ngược cooldown theo dt rồi gây sát thương khi tới sát mép nhân vật
 public class MeleeAttack implements AttackStrategy {
 
     private double cooldownTimer = 0.0;

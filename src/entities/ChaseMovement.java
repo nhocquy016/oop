@@ -2,10 +2,7 @@ package entities;
 
 import core.MonsterContext;
 
-/**
- * Chiến lược di chuyển đuổi thẳng về phía mục tiêu bằng vector đơn vị chuẩn hóa
- * (đảm bảo tốc độ đồng đều theo mọi hướng và tránh chia cho 0 khi trùng tâm).
- */
+// Kiểu di chuyển đuổi thẳng về phía nhân vật bằng vector chuẩn hóa (tốc độ đều mọi hướng)
 public class ChaseMovement implements MovementStrategy {
 
     @Override

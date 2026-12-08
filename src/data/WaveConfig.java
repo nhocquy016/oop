@@ -5,16 +5,10 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Random;
 
-/**
- * Cấu hình cho một đợt quái (Wave) trong Winter Survivors: thời lượng Wave, nhịp sinh quái,
- * số quái sống tối đa, bảng tỉ lệ loại quái có trọng số ({@link SpawnEntry}) và Boss theo mốc Wave.
- */
+// Cấu hình cho 1 đợt quái (wave): thời gian kéo dài, nhịp sinh quái, giới hạn quái sống và tỉ lệ từng loại
 public final class WaveConfig {
 
-    /**
-     * Một mục trong bảng tỉ lệ sinh quái (loại quái + trọng số xuất hiện).
-     * Ví dụ: Chaser trọng số 70 và Runner trọng số 30 nghĩa là tỉ lệ 70% / 30%.
-     */
+    // Một loại quái kèm trọng số xuất hiện trong wave (ví dụ Chaser 70, Runner 30 -> 70% / 30%)
     public static final class SpawnEntry {
         private final MonsterType type;
         private final int weight;
@@ -71,15 +65,7 @@ public final class WaveConfig {
         this.totalWeight = sum;
     }
 
-    /**
-     * Chọn ngẫu nhiên một loại quái theo trọng số của Wave (Roulette Wheel Selection).
-     *
-     * <p><b>Logic toán học:</b> Quay một số nguyên {@code roll} trong {@code [0, totalWeight)},
-     * sau đó cộng dồn trọng số từng mục; mục nào làm tổng vượt {@code roll} sẽ được chọn.
-     *
-     * @param random nguồn ngẫu nhiên (mỗi lượt chơi khác nhau tạo ra trình tự quái khác nhau)
-     * @return loại quái được chọn
-     */
+    // Chọn ngẫu nhiên 1 loại quái dựa theo bảng trọng số của wave
     public MonsterType pickRandomType(Random random) {
         int roll = random.nextInt(totalWeight);
         int cumulative = 0;
@@ -92,14 +78,7 @@ public final class WaveConfig {
         return spawnPool.get(spawnPool.size() - 1).getType();
     }
 
-    /**
-     * Trả về cấu hình Wave mặc định cho số Wave bất kỳ ({@code 1, 2, 3, ...}).
-     * Wave 1–3 được thiết kế tay để người chơi làm quen dần; từ Wave 4 trở đi tự động
-     * tăng mật độ theo chế độ sinh tồn vô tận (Endless Roguelike), cứ mỗi 3 Wave có 1 Boss.
-     *
-     * @param wave số thứ tự Wave (\(\ge 1\))
-     * @return cấu hình {@link WaveConfig} tương ứng
-     */
+    // Lấy cấu hình mặc định cho từng wave (wave 1-3 thiết kế sẵn, từ wave 4 tự tăng độ khó và mỗi 3 wave ra 1 Boss)
     public static WaveConfig forWave(int wave) {
         int safeWave = Math.max(1, wave);
         List<SpawnEntry> pool = new ArrayList<>();

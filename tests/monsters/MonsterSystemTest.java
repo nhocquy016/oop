@@ -26,23 +26,7 @@ import systems.MonsterCollisionSystem;
 import systems.WaveSpawner;
 import ui.MonsterRenderer;
 
-/**
- * Bộ kiểm thử tự động (chạy được ngay ở chế độ headless, không cần JUnit hay bản đồ thế giới).
- *
- * <p><b>1. Tác dụng:</b>
- * Dùng một {@link MockMonsterContext} giả lập người chơi đứng tại tọa độ định sẵn để kiểm chứng
- * 8 kịch bản quan trọng của hệ thống quái vật:
- * <ol>
- *   <li>Factory tạo đủ 5 loại quái &amp; công thức scale chỉ số theo Wave.</li>
- *   <li>{@code ChaseMovement} tiến lại gần mục tiêu và không bị {@code NaN} khi chạm tâm.</li>
- *   <li>{@code KeepDistanceMovement} tiến/lùi đúng khoảng và {@code RangedAttack} bắn đạn.</li>
- *   <li>{@code MeleeAttack} gây sát thương đúng cooldown.</li>
- *   <li>{@code SlowEffect} giảm tốc rồi hồi phục khi hết hạn; {@code BurnEffect} rút máu và kích hoạt chết.</li>
- *   <li>{@code BossMonster} chuyển Phase 2 ở &le; 50% máu, tăng tốc, bắn 5 tia và gọi 3 đệ tử.</li>
- *   <li>{@code onMonsterKilled} chỉ gọi đúng 1 lần dù bị đánh tiếp sau khi chết.</li>
- *   <li>{@code MonsterRenderer} vẽ cả 5 loại quái lên ảnh mà không ném ngoại lệ.</li>
- * </ol>
- */
+// Bộ 21 bài test tự động cho toàn bộ phần quái vật, va chạm, tìm đường A*, WaveSpawner và SpawnZone
 public class MonsterSystemTest {
 
     private static final class SpawnedProjectile {
@@ -75,9 +59,7 @@ public class MonsterSystemTest {
         }
     }
 
-    /**
-     * Ngữ cảnh giả lập (Mock) cài đặt {@link MonsterContext} để ghi nhận mọi tương tác từ quái vật.
-     */
+    // Map giả lập để ghi nhận hành động của quái khi chạy test
     private static final class MockMonsterContext implements MonsterContext {
         double targetX = 0.0;
         double targetY = 0.0;

@@ -2,19 +2,12 @@ package entities;
 
 import core.MonsterContext;
 
-/**
- * Hiệu ứng thiêu đốt theo thời gian (Burn / DoT): trừ máu liên tục mỗi frame theo
- * {@code damagePerSecond * effectiveDt} và tự thông báo chết nếu làm HP về 0.
- */
+// Hiệu ứng thiêu đốt: rút máu liên tục mỗi giây và báo chết nếu làm HP về 0
 public class BurnEffect implements StatusEffect {
 
     private final double damagePerSecond;
     private double remainingDuration;
 
-    /**
-     * @param damagePerSecond lượng sát thương gây ra mỗi giây
-     * @param durationSeconds thời gian thiêu đốt tính bằng giây
-     */
     public BurnEffect(double damagePerSecond, double durationSeconds) {
         this.damagePerSecond = Math.max(0.0, damagePerSecond);
         this.remainingDuration = Math.max(0.0, durationSeconds);

@@ -1,9 +1,6 @@
 package entities;
 
-/**
- * Địa hình / vật cản dạng hình chữ nhật trục thẳng (AABB: tường băng, vách đá, ô tile cứng).
- * Hỗ trợ kiểm tra giao nhau hình tròn - hình chữ nhật và đẩy trượt mượt dọc mặt tường.
- */
+// Vật cản hình chữ nhật trên map (tường, vách đá, ô tile cứng), hỗ trợ đẩy trượt dọc mặt tường
 public class RectObstacle implements Obstacle {
 
     private final double x;
@@ -11,12 +8,6 @@ public class RectObstacle implements Obstacle {
     private final double width;
     private final double height;
 
-    /**
-     * @param x      tọa độ X góc trên bên trái hình chữ nhật
-     * @param y      tọa độ Y góc trên bên trái hình chữ nhật
-     * @param width  chiều rộng (&gt; 0)
-     * @param height chiều cao (&gt; 0)
-     */
     public RectObstacle(double x, double y, double width, double height) {
         if (width <= 0.0 || height <= 0.0) {
             throw new IllegalArgumentException("Kich thuoc RectObstacle phai duong: " + width + "x" + height);

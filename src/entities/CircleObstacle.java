@@ -1,19 +1,12 @@
 package entities;
 
-/**
- * Địa hình / vật cản dạng hình tròn đứng yên (tảng đá băng, gốc cây, cột trụ).
- */
+// Vật cản hình tròn đứng yên trên map (tảng đá, gốc cây, cột trụ)
 public class CircleObstacle implements Obstacle {
 
     private final double x;
     private final double y;
     private final double radius;
 
-    /**
-     * @param x      tọa độ X tâm vật cản
-     * @param y      tọa độ Y tâm vật cản
-     * @param radius bán kính vật cản (\(\ge 0\))
-     */
     public CircleObstacle(double x, double y, double radius) {
         if (radius < 0.0) {
             throw new IllegalArgumentException("Ban kinh vat can khong duoc am: " + radius);

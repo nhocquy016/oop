@@ -9,11 +9,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.PriorityQueue;
 
-/**
- * Bộ giải thuật tìm đường A* (A-Star Pathfinding) trên không gian 2D Top-Down có vật cản:
- * rời rạc hóa lưới 8 hướng, mở rộng vật cản theo bán kính quái ({@code agentRadius}),
- * dùng Octile Heuristic, chống cắt góc tường và làm mượt đường đi (String-Pulling).
- */
+// Thuật toán tìm đường A* trên lưới 8 hướng: né tường/đá theo bán kính từng loại quái và làm mượt đường đi
 public final class AStarPathfinder {
 
     public static final double DEFAULT_CELL_SIZE = 16.0;
@@ -23,7 +19,7 @@ public final class AStarPathfinder {
     private static final int MAX_EXPANDED_NODES = 4000;
     private static final double AUTO_BOUNDS_MARGIN = 320.0;
 
-    /** 8 hướng di chuyển trên lưới: 4 hướng thẳng + 4 hướng chéo. */
+    // 8 hướng đi trên lưới (4 hướng thẳng + 4 hướng chéo)
     private static final int[][] DIRECTIONS = {
         { 1,  0}, {-1,  0}, { 0,  1}, { 0, -1},
         { 1,  1}, { 1, -1}, {-1,  1}, {-1, -1}
@@ -49,18 +45,7 @@ public final class AStarPathfinder {
         // Lớp thuật toán tĩnh, không cần khởi tạo instance
     }
 
-    /**
-     * Kiểm tra đoạn thẳng nối {@code (x1, y1)} tới {@code (x2, y2)} có thông thoáng (không bị vật cản
-     * chắn ngang khi xét khoảng trống bán kính {@code clearanceRadius}) hay không.
-     *
-     * @param x1              tọa độ X điểm đầu
-     * @param y1              tọa độ Y điểm đầu
-     * @param x2              tọa độ X điểm cuối
-     * @param y2              tọa độ Y điểm cuối
-     * @param clearanceRadius bán kính cần thông thoáng quanh tia kiểm tra
-     * @param obstacles       danh sách vật cản trên bản đồ
-     * @return {@code true} nếu có tầm nhìn/đường đi thẳng không vướng vật cản
-     */
+    // Kiểm tra đoạn thẳng từ (x1, y1) đến (x2, y2) có bị vật cản nào chắn không
     public static boolean hasLineOfSight(
             double x1,
             double y1,
@@ -107,18 +92,7 @@ public final class AStarPathfinder {
         return true;
     }
 
-    /**
-     * Tìm đường đi ngắn nhất từ {@code (startX, startY)} tới {@code (goalX, goalY)} bằng thuật toán A*
-     * sử dụng kích thước ô lưới mặc định {@value #DEFAULT_CELL_SIZE}px.
-     *
-     * @param startX      tọa độ X hiện tại của quái
-     * @param startY      tọa độ Y hiện tại của quái
-     * @param goalX       tọa độ X đích (thường là Player)
-     * @param goalY       tọa độ Y đích
-     * @param agentRadius bán kính hitbox của quái để né tường không bị kẹt thân
-     * @param ctx         ngữ cảnh thế giới cung cấp vật cản và giới hạn bản đồ
-     * @return danh sách {@link Waypoint} nối tới đích (rỗng nếu hoàn toàn bị bít kín)
-     */
+    // Tìm đường ngắn nhất từ (startX, startY) đến (goalX, goalY) bằng A* với kích thước ô mặc định
     public static List<Waypoint> findPath(
             double startX,
             double startY,
@@ -129,9 +103,7 @@ public final class AStarPathfinder {
         return findPath(startX, startY, goalX, goalY, agentRadius, ctx, DEFAULT_CELL_SIZE);
     }
 
-    /**
-     * Phiên bản đầy đủ cho phép tùy chỉnh kích thước ô lưới {@code cellSize}.
-     */
+    // Bản đầy đủ cho phép chỉnh kích thước ô lưới cellSize
     public static List<Waypoint> findPath(
             double startX,
             double startY,
@@ -327,10 +299,7 @@ public final class AStarPathfinder {
         return smoothPath(startX, startY, reversed, clearance, obstacleList);
     }
 
-    /**
-     * Thuật toán String-Pulling: từ điểm neo hiện tại, kiểm tra tầm nhìn thẳng tới điểm xa nhất
-     * có thể trên lộ trình A* để rút gọn đường đi chỉ còn các góc cua thực sự cần thiết.
-     */
+    // Rút gọn đường đi: từ điểm hiện tại nhảy thẳng tới điểm xa nhất còn nhìn thấy thông thoáng
     private static List<Waypoint> smoothPath(
             double startX,
             double startY,
@@ -368,9 +337,7 @@ public final class AStarPathfinder {
         return Collections.unmodifiableList(smoothed);
     }
 
-    /**
-     * Octile Heuristic cho lưới 8 hướng: luôn nhỏ hơn hoặc bằng chi phí thực tế (admissible).
-     */
+    // Ước lượng khoảng cách Octile trên lưới 8 hướng
     private static double octileHeuristic(int c1, int r1, int c2, int r2) {
         int dx = Math.abs(c1 - c2);
         int dy = Math.abs(r1 - r2);
@@ -388,10 +355,7 @@ public final class AStarPathfinder {
         return true;
     }
 
-    /**
-     * Tìm ô thông thoáng gần nhất quanh {@code (originCol, originRow)} theo vòng bán kính tăng dần
-     * (dùng khi tâm quái hoặc Player đứng sát mép tường khiến ô chứa nó bị đánh dấu kẹt).
-     */
+    // Tìm ô trống gần nhất quanh điểm bị kẹt (dùng khi quái hoặc người chơi đứng sát mép tường)
     private static int[] findNearestWalkableCell(
             boolean[][] walkable,
             int cols,

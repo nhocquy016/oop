@@ -5,21 +5,13 @@ import core.Waypoint;
 import java.util.List;
 import systems.AStarPathfinder;
 
-/**
- * Chiến lược giữ khoảng cách chiến thuật kết hợp A* cho quái đánh xa ({@code RANGED}):
- * tự tìm đường vòng qua tường khi bị khuất tầm nhìn hoặc quá {@code maxRange}, lùi lại với
- * 75% tốc độ khi quá gần dưới {@code minRange}, và đứng yên ngắm bắn trong khoảng {@code [minRange, maxRange]}.
- */
+// Cách di chuyển của quái đánh xa: vướng tường hoặc quá xa thì tìm đường A* áp sát, quá gần minRange thì lùi, đủ tầm nhìn thì đứng bắn
 public class KeepDistanceMovement implements MovementStrategy {
 
     private final double minRange;
     private final double maxRange;
     private final AStarChaseMovement pathApproach = new AStarChaseMovement();
 
-    /**
-     * @param minRange khoảng cách tối thiểu; gần hơn mức này quái sẽ lùi lại
-     * @param maxRange khoảng cách tối đa; xa hơn mức này quái sẽ tiến lên
-     */
     public KeepDistanceMovement(double minRange, double maxRange) {
         if (minRange < 0 || maxRange < minRange) {
             throw new IllegalArgumentException("Khoang giu vi tri khong hop le: [" + minRange + ", " + maxRange + "]");

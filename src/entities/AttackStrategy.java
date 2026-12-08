@@ -2,17 +2,9 @@ package entities;
 
 import core.MonsterContext;
 
-/**
- * Giao diện chiến lược tấn công cho quái vật (đánh cận chiến, bắn đơn, bắn tỏa...).
- */
+// Interface quy định cách tấn công của từng loại quái (đánh gần, bắn 1 viên, bắn tỏa...)
 public interface AttackStrategy {
 
-    /**
-     * Cập nhật hồi chiêu (cooldown) và thực hiện tấn công nếu đủ điều kiện về tầm đánh và thời gian.
-     *
-     * @param self chính con quái đang tấn công
-     * @param dt   delta time (giây)
-     * @param ctx  cổng ngữ cảnh để báo sát thương hoặc tạo đạn
-     */
+    // Kiểm tra hồi chiêu và tầm đánh để thực hiện tấn công trong frame hiện tại
     void attack(Monster self, double dt, MonsterContext ctx);
 }

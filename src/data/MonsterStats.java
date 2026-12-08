@@ -1,9 +1,6 @@
 package data;
 
-/**
- * Lưu trữ bộ chỉ số gốc của từng loại quái vật (máu, tốc độ, sát thương, bán kính hitbox,
- * tầm đánh, hồi chiêu, điểm, EXP) và cung cấp công thức tăng sức mạnh theo Wave.
- */
+// Bộ chỉ số gốc của từng loại quái (máu, tốc độ, sát thương, bán kính...) và hàm tăng chỉ số theo wave
 public final class MonsterStats {
 
     private final double maxHp;
@@ -34,20 +31,7 @@ public final class MonsterStats {
         this.expValue = expValue;
     }
 
-    /**
-     * Tính toán bộ chỉ số mới đã được tăng sức mạnh theo số wave hiện tại.
-     *
-     * <p><b>Logic toán học:</b>
-     * <ul>
-     *   <li>Giới hạn {@code safeWave = Math.max(1, wave)} để tránh âm hoặc bằng 0.</li>
-     *   <li>Ở Wave 1: {@code safeWave - 1 = 0} nên các hệ số nhân đều bằng {@code 1.0} (giữ nguyên chỉ số gốc).</li>
-     *   <li>Mỗi wave tiếp theo: Máu tăng thêm +18%, Sát thương tăng +10%, Điểm thưởng tăng +15%.</li>
-     *   <li>Tốc độ, bán kính hitbox, tầm đánh, hồi chiêu và EXP giữ nguyên để không làm hỏng cảm giác chơi.</li>
-     * </ul>
-     *
-     * @param wave chỉ số wave hiện tại (bắt đầu từ 1)
-     * @return một đối tượng {@code MonsterStats} mới đã scale cho wave đó
-     */
+    // Tăng máu (+18%), sát thương (+10%) và điểm (+15%) theo mỗi wave; các chỉ số khác giữ nguyên
     public MonsterStats scaleForWave(int wave) {
         int safeWave = Math.max(1, wave);
         int steps = safeWave - 1;
@@ -70,12 +54,7 @@ public final class MonsterStats {
         );
     }
 
-    /**
-     * Trả về bộ chỉ số mặc định (Wave 1) tương ứng với từng loại quái.
-     *
-     * @param type loại quái vật trong {@link MonsterType}
-     * @return đối tượng {@code MonsterStats} gốc chưa scale
-     */
+    // Chỉ số mặc định ở Wave 1 cho từng loại quái
     public static MonsterStats defaultsFor(MonsterType type) {
         if (type == null) {
             throw new IllegalArgumentException("MonsterType khong duoc phep null");

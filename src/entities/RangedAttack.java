@@ -2,19 +2,13 @@ package entities;
 
 import core.MonsterContext;
 
-/**
- * Chiến lược bắn đạn đơn về phía mục tiêu khi hồi chiêu về 0 và mục tiêu nằm trong tầm bắn.
- */
+// Kiểu đánh xa: hết hồi chiêu và đủ tầm nhìn thì bắn 1 viên đạn về phía nhân vật
 public class RangedAttack implements AttackStrategy {
 
     private final double projectileSpeed;
     private final double projectileRadius;
     private double cooldownTimer = 0.0;
 
-    /**
-     * @param projectileSpeed  tốc độ bay của viên đạn (pixel/giây)
-     * @param projectileRadius bán kính hitbox của viên đạn (pixel)
-     */
     public RangedAttack(double projectileSpeed, double projectileRadius) {
         this.projectileSpeed = projectileSpeed;
         this.projectileRadius = projectileRadius;

@@ -18,12 +18,7 @@ import java.util.Map;
 import java.util.Random;
 import java.util.Set;
 
-/**
- * Hệ thống điều phối sinh quái vật theo đợt (Wave Spawner): theo dõi thời gian sinh tồn để
- * chuyển Wave theo {@link WaveConfig}, sinh quái định kỳ dưới ngưỡng {@code maxAlive},
- * sinh Boss đúng 1 lần mỗi Wave có Boss, hỗ trợ sinh quái số lượng cố định theo {@link SpawnZone},
- * chọn tọa độ an toàn tránh đè Player/vật cản và hỗ trợ {@link #reset()} khi bắt đầu lượt mới.
- */
+// Bộ điều phối sinh quái theo wave (dựa vào thời gian sống sót), sinh Boss, sinh các bãi quái cố định (SpawnZone) và hỗ trợ reset khi chơi lại
 public class WaveSpawner {
 
     private static final double MIN_SPAWN_DISTANCE = 220.0;
@@ -43,31 +38,17 @@ public class WaveSpawner {
     private boolean bossSpawnedForCurrentWave;
     private boolean continuousSpawningEnabled = true;
 
-    /**
-     * Constructor mặc định cho gameplay thật: dùng lịch {@link WaveConfig#forWave(int)}
-     * và bộ sinh số ngẫu nhiên mới cho mỗi lượt chơi.
-     */
+    // Khởi tạo mặc định cho game chạy thật (dùng cấu hình wave sẵn và random mới mỗi lượt)
     public WaveSpawner() {
         this(null, null, new Random());
     }
 
-    /**
-     * Constructor cho phép truyền lịch Wave tùy chỉnh và/hoặc {@link Random}.
-     *
-     * @param customSchedule danh sách Wave định nghĩa sẵn (truyền {@code null} để dùng mặc định)
-     * @param random         bộ sinh số ngẫu nhiên
-     */
+    // Khởi tạo có thể truyền lịch wave riêng và Random (tiện cho việc viết test)
     public WaveSpawner(List<WaveConfig> customSchedule, Random random) {
         this(customSchedule, null, random);
     }
 
-    /**
-     * Constructor đầy đủ hỗ trợ cả lịch Wave lẫn các khu vực sinh quái cố định ({@link SpawnZone}).
-     *
-     * @param customSchedule danh sách Wave định nghĩa sẵn (truyền {@code null} để dùng mặc định)
-     * @param spawnZones     danh sách khu vực sinh quái cố định trên map (truyền {@code null} nếu không dùng)
-     * @param random         bộ sinh số ngẫu nhiên
-     */
+    // Khởi tạo đầy đủ cả lịch wave theo thời gian lẫn danh sách khu vực quái cố định trên map
     public WaveSpawner(List<WaveConfig> customSchedule, List<SpawnZone> spawnZones, Random random) {
         this.customSchedule = (customSchedule == null || customSchedule.isEmpty())
                 ? Collections.emptyList()
@@ -79,9 +60,7 @@ public class WaveSpawner {
         reset();
     }
 
-    /**
-     * Đặt lại toàn bộ bộ đếm Wave về Wave 1 (dùng khi bắt đầu lượt chơi mới sau {@code GAME_OVER}).
-     */
+    // Đưa toàn bộ wave, thời gian và các khu vực về lại Wave 1 khi bắt đầu lượt mới
     public final void reset() {
         this.currentWave = 1;
         this.waveElapsedTime = 0.0;
@@ -91,17 +70,7 @@ public class WaveSpawner {
         this.triggeredZoneIndices.clear();
     }
 
-    /**
-     * Cập nhật bộ đếm Wave/sinh quái và trả về danh sách các quái vật MỚI được sinh ra trong frame này.
-     *
-     * <p>Hàm này <b>không tự sửa</b> danh sách {@code currentEnemies} truyền vào — rất an toàn nếu
-     * hệ thống bên ngoài muốn kiểm soát thời điểm thêm quái vào danh sách chung.
-     *
-     * @param dt             delta time của frame (giây)
-     * @param currentEnemies danh sách quái hiện có trên sân (dùng đếm số quái còn sống so với {@code maxAlive})
-     * @param ctx            ngữ cảnh thế giới ({@link MonsterContext})
-     * @return danh sách các quái vật mới sinh trong frame (có thể rỗng)
-     */
+    // Cập nhật tiến trình wave theo dt và trả về danh sách quái mới sinh trong frame này (không tự sửa currentEnemies)
     public List<Monster> update(double dt, List<Monster> currentEnemies, MonsterContext ctx) {
         if (dt <= 0.0 || ctx == null) {
             return Collections.emptyList();
@@ -155,14 +124,7 @@ public class WaveSpawner {
         return spawned;
     }
 
-    /**
-     * Phiên bản tiện lợi: cập nhật WaveSpawner và tự động thêm luôn quái mới sinh vào {@code enemies}.
-     *
-     * @param dt      delta time (giây)
-     * @param enemies danh sách quái dùng chung của màn chơi
-     * @param ctx     ngữ cảnh thế giới
-     * @return danh sách các quái mới được thêm vào trong frame này
-     */
+    // Cập nhật wave và tự động thêm luôn quái mới sinh vào danh sách enemies
     public List<Monster> updateAndAppend(double dt, List<Monster> enemies, MonsterContext ctx) {
         List<Monster> spawned = update(dt, enemies, ctx);
         if (enemies != null && !spawned.isEmpty()) {
@@ -171,23 +133,14 @@ public class WaveSpawner {
         return spawned;
     }
 
-    /**
-     * Tạo một con quái thuộc loại {@code type} ở vị trí an toàn theo {@code currentWave}.
-     */
+    // Sinh 1 con quái ở vị trí an toàn quanh người chơi theo wave hiện tại
     public Monster spawnMonster(MonsterType type, MonsterContext ctx) {
         double radius = MonsterStats.defaultsFor(type).getRadius();
         Waypoint pos = findSafeSpawnPosition(radius, ctx);
         return MonsterFactory.create(type, pos.getX(), pos.getY(), currentWave);
     }
 
-    /**
-     * Sinh toàn bộ số lượng quái cố định thuộc một khu vực {@link SpawnZone} trên bản đồ
-     * và gắn {@link GuardZoneMovement} để quái đứng canh cho đến khi nhân vật tới gần.
-     *
-     * @param zone khu vực sinh quái cần kích hoạt
-     * @param ctx  ngữ cảnh thế giới
-     * @return danh sách các quái vật đã đặt trong khu vực đó
-     */
+    // Sinh đúng số lượng quái cố định trong một khu vực SpawnZone và cho tụi nó đứng canh khu vực đó
     public List<Monster> spawnZone(SpawnZone zone, MonsterContext ctx) {
         if (zone == null || ctx == null) {
             return Collections.emptyList();
@@ -216,9 +169,7 @@ public class WaveSpawner {
         return zoneMonsters;
     }
 
-    /**
-     * Tìm tọa độ hợp lệ bên trong hình tròn khu vực {@code zone} (tránh đè tường và nhân vật).
-     */
+    // Tìm 1 tọa độ trống bên trong vòng tròn khu vực zone (không đè tường và nhân vật)
     public Waypoint findSafePositionInZone(SpawnZone zone, double monsterRadius, MonsterContext ctx) {
         boolean hasBounds = ctx.getWorldMaxX() > ctx.getWorldMinX() && ctx.getWorldMaxY() > ctx.getWorldMinY();
         double minX = ctx.getWorldMinX() + monsterRadius + 2.0;
@@ -266,15 +217,7 @@ public class WaveSpawner {
         return new Waypoint(fallbackX, fallbackY);
     }
 
-    /**
-     * Tìm một tọa độ sinh quái hợp lệ xung quanh Player:
-     * <ul>
-     *   <li>Cách tâm Player tối thiểu {@code targetRadius + monsterRadius + PLAYER_SAFETY_BUFFER}
-     *       để quái không xuất hiện ngay trên đầu người chơi gây mất máu oan.</li>
-     *   <li>Nằm gọn trong khung bản đồ {@code [worldMinX, worldMaxX] x [worldMinY, worldMaxY]} (nếu có).</li>
-     *   <li>Không chồng lấn lên bất kỳ {@link Obstacle} nào trên bản đồ.</li>
-     * </ul>
-     */
+    // Tìm tọa độ sinh quái xung quanh người chơi (cách đủ xa, nằm trong map và không đè lên vật cản)
     public Waypoint findSafeSpawnPosition(double monsterRadius, MonsterContext ctx) {
         double targetX = ctx.getTargetX();
         double targetY = ctx.getTargetY();
@@ -362,9 +305,7 @@ public class WaveSpawner {
         return count;
     }
 
-    /**
-     * Lấy cấu hình {@link WaveConfig} của Wave hiện tại.
-     */
+    // Lấy cấu hình của Wave hiện tại
     public WaveConfig getCurrentWaveConfig() {
         if (!customSchedule.isEmpty()) {
             int idx = Math.min(currentWave - 1, customSchedule.size() - 1);
@@ -397,10 +338,7 @@ public class WaveSpawner {
         return continuousSpawningEnabled;
     }
 
-    /**
-     * Bật/tắt chế độ sinh quái liên tục theo chu kỳ (nếu đặt {@code false}, {@link WaveSpawner}
-     * chỉ sinh quái theo các khu vực {@link SpawnZone} đã khai báo).
-     */
+    // Bật/tắt chế độ sinh quái liên tục theo thời gian (false = chỉ sinh quái ở các SpawnZone cố định)
     public void setContinuousSpawningEnabled(boolean continuousSpawningEnabled) {
         this.continuousSpawningEnabled = continuousSpawningEnabled;
     }

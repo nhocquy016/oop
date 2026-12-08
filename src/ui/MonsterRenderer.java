@@ -19,11 +19,7 @@ import java.util.EnumMap;
 import java.util.Map;
 import javax.imageio.ImageIO;
 
-/**
- * Bộ vẽ quái vật lên màn hình Swing ({@link Graphics2D}): ưu tiên nạp và cache ảnh sprite từ
- * {@code assets/sprites/} (hoặc classpath {@code /sprites/}); nếu chưa có ảnh sẽ vẽ hình tròn
- * phân biệt loại quái, vòng hiệu ứng trạng thái, thanh máu và nhãn tên.
- */
+// Vẽ quái vật bằng Swing Graphics2D: ưu tiên load ảnh sprite trong assets/sprites/, chưa có thì vẽ hình tròn màu kèm thanh máu
 public class MonsterRenderer {
 
     private static final Color CHASER_COLOR = new Color(82, 114, 158);
@@ -39,12 +35,7 @@ public class MonsterRenderer {
     private final Map<MonsterType, BufferedImage> spriteCache = new EnumMap<>(MonsterType.class);
     private final Map<MonsterType, Boolean> spriteLookupDone = new EnumMap<>(MonsterType.class);
 
-    /**
-     * Vẽ một con quái vật (thân/sprite, vòng hiệu ứng trạng thái, thanh máu và nhãn tên).
-     *
-     * @param g       đối tượng {@link Graphics2D} của Swing panel
-     * @param monster con quái cần vẽ (bỏ qua nếu null hoặc đã chết)
-     */
+    // Vẽ thân quái (hoặc ảnh), vòng hiệu ứng trạng thái, thanh máu và tên
     public void render(Graphics2D g, Monster monster) {
         if (g == null || monster == null || !monster.isAlive()) {
             return;
@@ -155,11 +146,7 @@ public class MonsterRenderer {
         }
     }
 
-    /**
-     * Đọc và lưu cache sprite từ ổ đĩa ({@code assets/sprites/}) hoặc classpath ({@code /sprites/}).
-     * Chỉ thử đọc 1 lần cho mỗi {@link MonsterType}; nếu chưa có file ảnh thì trả về {@code null}
-     * để dùng hình vẽ fallback.
-     */
+    // Thử load ảnh 1 lần từ assets/sprites/ hoặc classpath rồi cache lại để khỏi đọc ổ cứng mỗi frame
     private BufferedImage getOrLoadSprite(MonsterType type) {
         if (Boolean.TRUE.equals(spriteLookupDone.get(type))) {
             return spriteCache.get(type);

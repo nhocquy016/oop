@@ -6,11 +6,7 @@ import java.util.Collections;
 import java.util.List;
 import systems.AStarPathfinder;
 
-/**
- * Chiến lược đứng canh khu vực: quái đứng chờ tại chốt {@code (homeX, homeY)},
- * chuyển sang truy đuổi bằng {@code activeStrategy} khi mục tiêu vào trong {@code aggroRadius}
- * (hoặc quái bị mất máu), và quay về chốt nếu mục tiêu rời quá {@code leashRadius} ({@code > 0}).
- */
+// Quái đứng canh ở (homeX, homeY); nhân vật vào trong aggroRadius hoặc bắn trúng thì đuổi đánh bằng activeStrategy
 public class GuardZoneMovement implements MovementStrategy {
 
     private final double homeX;
@@ -23,14 +19,7 @@ public class GuardZoneMovement implements MovementStrategy {
     private boolean aggroed = false;
     private double lastHpSeen = -1.0;
 
-    /**
-     * Tạo chiến lược canh khu vực không giới hạn tầm quay về.
-     *
-     * @param homeX          tọa độ X chốt canh của quái
-     * @param homeY          tọa độ Y chốt canh của quái
-     * @param aggroRadius    bán kính phát hiện nhân vật (pixel)
-     * @param activeStrategy chiến lược di chuyển khi đã phát hiện nhân vật
-     */
+    // Bản đơn giản: thấy nhân vật là đuổi mãi, không quay về chốt
     public GuardZoneMovement(
             double homeX,
             double homeY,
@@ -39,16 +28,7 @@ public class GuardZoneMovement implements MovementStrategy {
         this(homeX, homeY, aggroRadius, 0.0, false, activeStrategy);
     }
 
-    /**
-     * Phiên bản đầy đủ hỗ trợ tầm quay về ({@code leashRadius}) và kiểm tra tầm nhìn thẳng.
-     *
-     * @param homeX              tọa độ X chốt canh
-     * @param homeY              tọa độ Y chốt canh
-     * @param aggroRadius        bán kính phát hiện nhân vật
-     * @param leashRadius        bán kính tối đa tính từ chốt trước khi quay về ({@code <= 0} = đuổi mãi)
-     * @param requireLineOfSight {@code true} nếu chỉ phát hiện khi không bị tường che khuất tầm nhìn
-     * @param activeStrategy     chiến lược di chuyển khi đã kích hoạt
-     */
+    // Bản đầy đủ: có thêm tầm bỏ cuộc quay về (leashRadius) và kiểm tra tầm nhìn thẳng
     public GuardZoneMovement(
             double homeX,
             double homeY,

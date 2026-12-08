@@ -4,11 +4,7 @@ import java.util.Collections;
 import java.util.EnumMap;
 import java.util.Map;
 
-/**
- * Định nghĩa một khu vực sinh quái cố định trên bản đồ: tâm {@code (centerX, centerY)},
- * bán kính khu vực {@code zoneRadius}, tầm phát hiện {@code aggroRadius}, tầm quay về
- * {@code leashRadius}, mốc {@code triggerWave} và số lượng cố định cho từng {@link MonsterType}.
- */
+// Khu vực sinh quái cố định trên map: vị trí, bán kính vùng, tầm phát hiện nhân vật và số lượng từng loại quái
 public final class SpawnZone {
 
     private final String zoneName;
@@ -60,9 +56,7 @@ public final class SpawnZone {
         this.quotas = Collections.unmodifiableMap(copy);
     }
 
-    /**
-     * Tạo Builder để khai báo khu vực sinh quái theo chuỗi.
-     */
+    // Dùng Builder để tạo nhanh một khu vực sinh quái với nhiều loại quái
     public static Builder builder(String zoneName, double centerX, double centerY, double zoneRadius) {
         return new Builder(zoneName, centerX, centerY, zoneRadius);
     }
@@ -84,25 +78,25 @@ public final class SpawnZone {
             this.zoneRadius = zoneRadius;
         }
 
-        /** Tầm phát hiện nhân vật của quái canh khu vực này (pixel). */
+        // Tầm phát hiện nhân vật (pixel)
         public Builder aggroRadius(double aggroRadius) {
             this.aggroRadius = aggroRadius;
             return this;
         }
 
-        /** Tầm truy đuổi tối đa tính từ chốt ({@code 0.0} = đã phát hiện thì đuổi mãi). */
+        // Tầm đuổi tối đa tính từ chốt (0 = đã thấy là đuổi mãi)
         public Builder leashRadius(double leashRadius) {
             this.leashRadius = leashRadius;
             return this;
         }
 
-        /** Số Wave kích hoạt khu vực này (mặc định Wave 1). */
+        // Wave mấy thì khu vực này kích hoạt (mặc định Wave 1)
         public Builder triggerWave(int triggerWave) {
             this.triggerWave = triggerWave;
             return this;
         }
 
-        /** Thêm số lượng cố định của một loại quái vào khu vực. */
+        // Thêm số lượng cố định cho 1 loại quái trong khu vực
         public Builder add(MonsterType type, int count) {
             if (type != null && count > 0) {
                 int current = quotas.containsKey(type) ? quotas.get(type) : 0;
@@ -151,9 +145,7 @@ public final class SpawnZone {
         return quotas;
     }
 
-    /**
-     * @return tổng số lượng quái cố định thuộc khu vực này
-     */
+    // Tổng số quái cố định của khu vực này
     public int getTotalMonsterCount() {
         int total = 0;
         for (int count : quotas.values()) {

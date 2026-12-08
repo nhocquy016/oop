@@ -2,10 +2,7 @@ package entities;
 
 import core.MonsterContext;
 
-/**
- * Chiến lược bắn chùm nhiều viên đạn hình quạt (Spread Shot) hướng về mục tiêu với góc xòe
- * {@code totalSpreadDegrees}, dùng cho {@link BossMonster}.
- */
+// Kiểu bắn tỏa nhiều viên hình quạt về phía nhân vật (dùng cho Boss ở Phase 1 và Phase 2)
 public class SpreadShotAttack implements AttackStrategy {
 
     private final int bulletCount;
@@ -14,12 +11,6 @@ public class SpreadShotAttack implements AttackStrategy {
     private final double projectileRadius;
     private double cooldownTimer = 0.0;
 
-    /**
-     * @param bulletCount        số lượng viên đạn bắn ra mỗi lần (>= 1)
-     * @param totalSpreadDegrees tổng góc xòe hình quạt tính bằng độ (ví dụ 50 độ)
-     * @param projectileSpeed    tốc độ bay của mỗi viên đạn (pixel/giây)
-     * @param projectileRadius   bán kính hitbox của mỗi viên đạn (pixel)
-     */
     public SpreadShotAttack(
             int bulletCount,
             double totalSpreadDegrees,

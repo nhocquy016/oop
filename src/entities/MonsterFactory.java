@@ -3,26 +3,13 @@ package entities;
 import data.MonsterStats;
 import data.MonsterType;
 
-/**
- * Factory tạo quái vật: lấy chỉ số từ {@link MonsterStats#defaultsFor(MonsterType)},
- * scale theo cấp {@code wave} và gắn {@link MovementStrategy} / {@link AttackStrategy}
- * tương ứng với từng {@link MonsterType}.
- */
+// Chỗ tạo quái vật theo từng loại: lấy chỉ số theo wave và gắn sẵn cách di chuyển + cách đánh phù hợp
 public final class MonsterFactory {
 
     private MonsterFactory() {
-        // Chặn khởi tạo object Factory vì chỉ dùng phương thức tĩnh create(...)
     }
 
-    /**
-     * Tạo một con quái vật mới tại tọa độ {@code (x, y)} với sức mạnh đã scale theo {@code wave}.
-     *
-     * @param type loại quái muốn tạo
-     * @param x    tọa độ X ban đầu
-     * @param y    tọa độ Y ban đầu
-     * @param wave chỉ số wave hiện tại (từ 1 trở lên)
-     * @return đối tượng {@link Monster} (hoặc {@link BossMonster}) sẵn sàng đưa vào game loop
-     */
+    // Tạo 1 con quái tại (x, y) với sức mạnh đã tăng theo wave
     public static Monster create(MonsterType type, double x, double y, int wave) {
         if (type == null) {
             throw new IllegalArgumentException("MonsterType khong duoc phep null");
