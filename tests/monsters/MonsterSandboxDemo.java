@@ -209,8 +209,11 @@ public class MonsterSandboxDemo implements MonsterContext {
                 }
                 break;
             case KeyEvent.VK_W:
-                // Tua nhanh sang Wave kế tiếp bằng cách đẩy thời gian qua hết phần còn lại của Wave hiện tại
-                waveSpawner.updateAndAppend(waveSpawner.getTimeUntilNextWave() + 0.01, monsters, this);
+                // Tua nhanh sang Wave kế tiếp (tới Wave 5 là wave cuối giữ nguyên theo waves.csv)
+                double remaining = waveSpawner.getTimeUntilNextWave();
+                if (remaining > 0.0) {
+                    waveSpawner.updateAndAppend(remaining + 0.01, monsters, this);
+                }
                 break;
             case KeyEvent.VK_R:
                 resetDemo();
@@ -486,6 +489,11 @@ public class MonsterSandboxDemo implements MonsterContext {
 
     @Override
     public void summonMinion(MonsterType type, double x, double y) {
+        // Chỉ triệu hồi khi còn chỗ trong giới hạn max_alive của wave (theo RUN-09)
+        int maxAlive = waveSpawner.getCurrentWaveConfig().getMaxAlive();
+        if (monsters.size() + pendingSpawns.size() >= maxAlive) {
+            return;
+        }
         // Đưa vào hàng đợi để tránh ConcurrentModificationException khi Boss triệu hồi ngay trong vòng lặp update
         pendingSpawns.add(MonsterFactory.create(type, x, y, waveSpawner.getCurrentWave()));
     }

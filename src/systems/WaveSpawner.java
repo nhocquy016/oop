@@ -25,6 +25,7 @@ public class WaveSpawner {
     private static final double MAX_SPAWN_DISTANCE = 380.0;
     private static final double PLAYER_SAFETY_BUFFER = 48.0;
     private static final int MAX_SPAWN_ATTEMPTS = 24;
+    private static final int DEFAULT_FINAL_WAVE = 5;
 
     private final List<WaveConfig> customSchedule;
     private final List<SpawnZone> spawnZones;
@@ -36,6 +37,7 @@ public class WaveSpawner {
     private double totalElapsedTime;
     private double spawnTimer;
     private boolean bossSpawnedForCurrentWave;
+    private boolean bossSpawnedInRun;
     private boolean continuousSpawningEnabled = true;
 
     // Khởi tạo mặc định cho game chạy thật (dùng cấu hình wave sẵn và random mới mỗi lượt)
@@ -67,6 +69,7 @@ public class WaveSpawner {
         this.totalElapsedTime = 0.0;
         this.spawnTimer = 0.0;
         this.bossSpawnedForCurrentWave = false;
+        this.bossSpawnedInRun = false;
         this.triggeredZoneIndices.clear();
     }
 
@@ -79,13 +82,22 @@ public class WaveSpawner {
         totalElapsedTime += dt;
         waveElapsedTime += dt;
 
-        // Kiểm tra chuyển Wave theo mốc thời gian (dùng while phòng trường hợp dt lớn nhảy qua 1 wave)
+        // Kiểm tra chuyển Wave theo mốc thời gian (dùng schedule mặc định dừng ở Wave 5 theo waves.csv)
         WaveConfig config = getCurrentWaveConfig();
-        while (waveElapsedTime >= config.getDurationSeconds()) {
-            waveElapsedTime -= config.getDurationSeconds();
-            currentWave++;
-            bossSpawnedForCurrentWave = false;
-            config = getCurrentWaveConfig();
+        if (customSchedule.isEmpty()) {
+            while (currentWave < DEFAULT_FINAL_WAVE && waveElapsedTime >= config.getDurationSeconds()) {
+                waveElapsedTime -= config.getDurationSeconds();
+                currentWave++;
+                bossSpawnedForCurrentWave = false;
+                config = getCurrentWaveConfig();
+            }
+        } else {
+            while (waveElapsedTime >= config.getDurationSeconds()) {
+                waveElapsedTime -= config.getDurationSeconds();
+                currentWave++;
+                bossSpawnedForCurrentWave = false;
+                config = getCurrentWaveConfig();
+            }
         }
 
         List<Monster> spawned = new ArrayList<>();
@@ -101,19 +113,29 @@ public class WaveSpawner {
             }
         }
 
-        // 1. Sinh Boss nếu Wave hiện tại có cấu hình Boss và chưa sinh
-        if (continuousSpawningEnabled && config.getBossType() != null && !bossSpawnedForCurrentWave) {
-            Monster boss = spawnMonster(config.getBossType(), ctx);
-            spawned.add(boss);
-            bossSpawnedForCurrentWave = true;
+        // 1. Ưu tiên dành 1 chỗ cho Boss nếu Wave hiện tại có Boss và chưa sinh trong lượt (hoặc trong wave với customSchedule)
+        boolean bossEligible = continuousSpawningEnabled
+                && config.getBossType() != null
+                && (customSchedule.isEmpty() ? !bossSpawnedInRun : !bossSpawnedForCurrentWave);
+        if (bossEligible) {
+            int aliveWithSpawned = countAlive(currentEnemies) + spawned.size();
+            if (aliveWithSpawned < config.getMaxAlive()) {
+                Monster boss = spawnMonster(config.getBossType(), ctx);
+                spawned.add(boss);
+                bossSpawnedForCurrentWave = true;
+                bossSpawnedInRun = true;
+                bossEligible = false;
+            }
         }
 
-        // 2. Sinh quái thường theo chu kỳ spawnIntervalSeconds (nếu chưa chạm ngưỡng maxAlive)
+        // 2. Sinh quái thường theo chu kỳ spawnIntervalSeconds với số lượng spawnCount (nếu chưa chạm maxAlive)
         if (continuousSpawningEnabled) {
             spawnTimer -= dt;
             if (spawnTimer <= 0.0) {
-                int aliveCount = countAlive(currentEnemies) + spawned.size();
-                if (aliveCount < config.getMaxAlive()) {
+                int maxRegularAllowed = config.getMaxAlive() - (bossEligible ? 1 : 0);
+                int aliveWithSpawned = countAlive(currentEnemies) + spawned.size();
+                int toSpawn = Math.min(config.getSpawnCount(), Math.max(0, maxRegularAllowed - aliveWithSpawned));
+                for (int i = 0; i < toSpawn; i++) {
                     MonsterType chosen = config.pickRandomType(random);
                     spawned.add(spawnMonster(chosen, ctx));
                 }
@@ -327,11 +349,18 @@ public class WaveSpawner {
     }
 
     public double getTimeUntilNextWave() {
+        if (customSchedule.isEmpty() && currentWave >= DEFAULT_FINAL_WAVE) {
+            return 0.0;
+        }
         return Math.max(0.0, getCurrentWaveConfig().getDurationSeconds() - waveElapsedTime);
     }
 
     public boolean isBossSpawnedForCurrentWave() {
         return bossSpawnedForCurrentWave;
+    }
+
+    public boolean isBossSpawnedInRun() {
+        return bossSpawnedInRun;
     }
 
     public boolean isContinuousSpawningEnabled() {
