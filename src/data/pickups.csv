@@ -1,0 +1,3 @@
+id,sprite_id,effect,value,extra_drop_probability
+xp_crystal,xp_crystal,exp,,0
+health_kit,health_kit,heal,20,0.08

@@ -1,0 +1,4 @@
+id,projectile_sprite_id,damage,cooldown_s,speed_px_s,radius_px,lifetime_s,max_targets
+snow_bolt,snow_bolt,10,0.55,360,3,1.25,1
+ice_shard,ice_shard,16,0.85,420,4,1.15,2
+frost_orb,frost_orb,26,1.35,245,7,1.45,3
