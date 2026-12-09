@@ -1,0 +1,6 @@
+id,stat,amount
+sharper_attacks,damage_mult,0.12
+faster_attacks,attack_speed_mult,0.10
+swift_steps,speed,12
+extra_health,max_hp,15
+wide_magnet,pickup_range,16
