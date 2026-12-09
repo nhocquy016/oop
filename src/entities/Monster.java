@@ -15,7 +15,7 @@ public class Monster extends Entity {
     private double hp;
     private final double maxHp;
     private double baseSpeed;
-    private final double damage;
+    private double damage;
     private final double attackRange;
     private double attackCooldown;
     private final int scoreValue;
@@ -25,6 +25,12 @@ public class Monster extends Entity {
     private AttackStrategy attackStrategy;
     private final List<StatusEffect> effects;
     private boolean deathNotified;
+
+    // Trạng thái phục vụ animation (hướng nhìn, thời gian bước chân, nháy đỏ khi trúng đòn)
+    private boolean facingRight = true;
+    private double animTime = 0.0;
+    private double hitFlashTimer = 0.0;
+    private boolean moving = false;
 
     public Monster(
             MonsterType type,
@@ -82,12 +88,37 @@ public class Monster extends Entity {
             return;
         }
 
+        if (hitFlashTimer > 0.0) {
+            hitFlashTimer = Math.max(0.0, hitFlashTimer - dt);
+        }
+
         // Bước 4: Hook cho lớp con xử lý trước khi di chuyển & tấn công
         onBeforeAct(dt, ctx);
 
-        // Bước 5: Di chuyển theo Strategy hiện tại
+        // Bước 5: Di chuyển theo Strategy hiện tại và cập nhật hướng + bộ đếm animation
+        double prevX = this.x;
+        double prevY = this.y;
         if (moveStrategy != null && getEffectiveSpeed() > 0.0) {
             moveStrategy.move(this, dt, ctx);
+        }
+        double dxMove = this.x - prevX;
+        double dyMove = this.y - prevY;
+        if (dxMove > 1e-3) {
+            facingRight = true;
+        } else if (dxMove < -1e-3) {
+            facingRight = false;
+        } else if (ctx != null && (moveStrategy == null || moveStrategy.isAggroed())) {
+            double toTargetX = ctx.getTargetX() - this.x;
+            if (Math.abs(toTargetX) > 1.0) {
+                facingRight = toTargetX >= 0.0;
+            }
+        }
+        moving = Math.hypot(dxMove, dyMove) > 1e-3;
+        if (moving) {
+            double speedRatio = (baseSpeed > 0.0) ? (getEffectiveSpeed() / baseSpeed) : 1.0;
+            animTime += dt * Math.max(0.25, speedRatio);
+        } else {
+            animTime = 0.0;
         }
 
         // Bước 5.5: Tách va chạm (không cho đè lên quái khác, nhân vật hay địa hình)
@@ -155,6 +186,7 @@ public class Monster extends Entity {
             return;
         }
         this.hp = Math.max(0.0, this.hp - amount);
+        this.hitFlashTimer = 0.14;
         if (this.hp <= 0.0) {
             this.alive = false;
             notifyDeathIfNeeded(ctx);
@@ -234,6 +266,14 @@ public class Monster extends Entity {
         return damage;
     }
 
+    public void setDamage(double damage) {
+        this.damage = Math.max(0.0, damage);
+    }
+
+    public void setDamage() {
+        this.damage = Math.max(0.0, damage);
+    }
+
     public double getAttackRange() {
         return attackRange;
     }
@@ -268,5 +308,21 @@ public class Monster extends Entity {
 
     public void setAttackStrategy(AttackStrategy attackStrategy) {
         this.attackStrategy = attackStrategy;
+    }
+
+    public boolean isFacingRight() {
+        return facingRight;
+    }
+
+    public double getAnimTime() {
+        return animTime;
+    }
+
+    public boolean isHitFlashing() {
+        return hitFlashTimer > 0.0;
+    }
+
+    public boolean isMoving() {
+        return moving;
     }
 }
