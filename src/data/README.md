@@ -4,9 +4,10 @@ Các giá trị dưới đây dùng để tích hợp và chơi thử vòng đ�
 
 | Tệp | Cách dùng |
 | --- | --- |
-| [players.csv](players.csv) | Chỉ số đầu lượt của SVBK, Knight và Villager. Đặt HP ban đầu bằng `max_hp`. Cả ba dùng cùng vũ khí đầu để dễ so sánh khác biệt về HP và tốc độ. |
+| [players.csv](players.csv) | Chỉ số và hai vũ khí đầu lượt của SVBK, Knight và Villager. Đặt HP ban đầu bằng `max_hp`. |
 | [enemies.csv](enemies.csv) | Chỉ số của Frost Walker, Ice Wolf, Snow Golem, Ice Mage và Winter Lord. Cột `id` khớp tên enum `MonsterType`; `sprite_id` khớp manifest. Tầm đánh và trường đạn chỉ có ở Ice Mage. `xp_drop` là EXP nhận khi nhặt tinh thể của quái. |
 | [weapons.csv](weapons.csv) | Sát thương, hồi chiêu, tốc độ, bán kính và thời gian tồn tại của đạn. `max_targets` là số mục tiêu khác nhau tối đa mỗi viên đạn được phép trúng. |
+| [melee_weapons.csv](melee_weapons.csv) | Sát thương, hồi chiêu, tầm và góc quét của đòn cận chiến. |
 | [pickups.csv](pickups.csv) | Mỗi quái rơi một tinh thể EXP với giá trị lấy từ `enemies.csv`. Hộp cứu thương có xác suất rơi thêm và hồi tối đa đến `max_hp`. |
 | [upgrades.csv](upgrades.csv) | Mỗi hàng là lượng cộng vào chỉ số hiện tại. Một nâng cấp có thể xuất hiện ở nhiều lần lên cấp. Nâng cấp HP cũng hồi lượng máu tương ứng, giới hạn ở HP tối đa mới. |
 | [waves.csv](waves.csv) | Dùng wave có `start_elapsed_s` lớn nhất đã đạt. Các cột `*_weight` áp dụng cho quái thường, theo tên enum viết thường. Wave 5 bắt đầu từ 260 giây và có một lần sinh Winter Lord qua `boss_id`. |

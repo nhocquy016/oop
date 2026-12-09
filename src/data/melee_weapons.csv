@@ -1,0 +1,4 @@
+id,display_name,damage,cooldown_s,range_px,arc_degrees
+snow_sword,Kiếm tuyết,20,1.20,70,100
+frost_mace,Chùy băng,32,1.50,78,110
+ice_dagger,Dao băng,14,0.85,52,80
