@@ -169,7 +169,8 @@ public class MonsterSystemTest {
         testSpawnZoneExactQuantitiesAndObstacleClearance();
         testGuardZoneAggroAndAttackGating();
         testGuardZoneLeashAndResetRearmsZones();
-        System.out.println("ALL 21 MONSTER SYSTEM TESTS PASSED!");
+        testSpriteAnimationAndManifestAlignment();
+        System.out.println("ALL 22 MONSTER SYSTEM TESTS PASSED!");
     }
 
     private static void testFactoryAndWaveScaling() {
@@ -183,7 +184,20 @@ public class MonsterSystemTest {
         Monster boss = MonsterFactory.create(MonsterType.FROST_BOSS, 0, 0, 1);
         assertTrue(boss instanceof BossMonster, "FROST_BOSS phai la instance cua BossMonster");
         MonsterStats s1 = MonsterStats.defaultsFor(MonsterType.CHASER).scaleForWave(1);
-        assertClose(s1.getMaxHp(), 60.0, 1e-6, "Wave 1 giu nguyen HP goc");
+        assertClose(s1.getMaxHp(), 27.0, 1e-6, "Wave 1 giu nguyen HP goc cua enemies.csv (27 HP)");
+
+        // Kiểm tra mốc số phát trúng của snow_bolt (10 damage) khớp DATA-02 (3, 2, 7, 4, 48 phát)
+        double snowBoltDamage = 10.0;
+        assertTrue((int) Math.ceil(MonsterStats.defaultsFor(MonsterType.CHASER).getMaxHp() / snowBoltDamage) == 3,
+                "CHASER phai chet sau 3 phat snow_bolt");
+        assertTrue((int) Math.ceil(MonsterStats.defaultsFor(MonsterType.RUNNER).getMaxHp() / snowBoltDamage) == 2,
+                "RUNNER phai chet sau 2 phat snow_bolt");
+        assertTrue((int) Math.ceil(MonsterStats.defaultsFor(MonsterType.TANK).getMaxHp() / snowBoltDamage) == 7,
+                "TANK phai chet sau 7 phat snow_bolt");
+        assertTrue((int) Math.ceil(MonsterStats.defaultsFor(MonsterType.RANGED).getMaxHp() / snowBoltDamage) == 4,
+                "RANGED phai chet sau 4 phat snow_bolt");
+        assertTrue((int) Math.ceil(MonsterStats.defaultsFor(MonsterType.FROST_BOSS).getMaxHp() / snowBoltDamage) == 48,
+                "FROST_BOSS phai chet sau 48 phat snow_bolt");
         System.out.println("[PASS] 1. Factory creation & Wave scaling");
     }
 
@@ -277,27 +291,55 @@ public class MonsterSystemTest {
         ctx.targetY = 0.0;
 
         BossMonster boss = (BossMonster) MonsterFactory.create(MonsterType.FROST_BOSS, 0.0, 0.0, 1);
-        double phase1Speed = boss.getBaseSpeed();
+        double p1Speed = boss.getBaseSpeed();
+        double p1Damage = boss.getDamage();
         assertTrue(boss.getCurrentPhase() == 1, "Boss bat dau o Phase 1");
 
-        // Phase 1 bắn 3 viên đạn
+        // Phase 1 bắn 3 viên đạn và chưa gọi đệ
         boss.update(0.1, ctx);
         assertTrue(ctx.projectiles.size() == 3, "Boss Phase 1 phai ban 3 vien dan");
+        assertTrue(ctx.minions.isEmpty(), "Boss Phase 1 khong duoc trieu hoi de");
         ctx.projectiles.clear();
 
-        // Gây sát thương đưa Boss xuống 50% HP -> chuyển Phase 2, gọi 3 RUNNER, tăng tốc
-        boss.takeDamage(boss.getMaxHp() * 0.5, ctx);
-        assertTrue(boss.getCurrentPhase() == 2, "Boss <= 50% HP phai sang Phase 2");
-        assertTrue(boss.getBaseSpeed() > phase1Speed, "Phase 2 toc do phai tang");
-        assertTrue(ctx.minions.size() == 3, "Phase 2 phai trieu hoi 3 RUNNER");
-        for (SummonedMinion minion : ctx.minions) {
-            assertTrue(minion.type == MonsterType.RUNNER, "Minion trieu hoi phai la RUNNER");
-        }
+        // Kéo máu xuống đúng 60% HP -> sang Phase 2: tốc độ x1.15, sát thương x1.12, chưa gọi đệ ngay lúc vào pha
+        boss.takeDamage(boss.getMaxHp() * 0.40, ctx);
+        assertTrue(boss.getCurrentPhase() == 2, "Boss <= 60% HP phai sang Phase 2");
+        assertClose(boss.getBaseSpeed(), p1Speed * 1.15, 1e-6, "Phase 2 toc do phai la x1.15 chi so goc");
+        assertClose(boss.getDamage(), p1Damage * 1.12, 1e-6, "Phase 2 sat thuong phai la x1.12 chi so goc");
+        assertTrue(ctx.minions.isEmpty(), "Moi vao Phase 2 chua goi de ngay (phai cho du 9s)");
 
-        // Chờ qua cooldown mới -> Phase 2 bắn 5 viên đạn tỏa
-        boss.update(2.0, ctx);
-        assertTrue(ctx.projectiles.size() == 5, "Boss Phase 2 phai ban 5 vien dan");
-        System.out.println("[PASS] 6. BossMonster multi-phase transition, minions & 5-way spread");
+        // Đợi đủ 9.0s trong Phase 2 -> triệu hồi 2 CHASER (Frost Walker)
+        boss.update(9.0, ctx);
+        assertTrue(ctx.minions.size() == 2, "Phase 2 sau 9s phai trieu hoi 2 CHASER");
+        for (SummonedMinion minion : ctx.minions) {
+            assertTrue(minion.type == MonsterType.CHASER, "Minion Phase 2 phai la CHASER");
+        }
+        ctx.minions.clear();
+        ctx.projectiles.clear();
+
+        // Đánh tiếp xuống còn 30% HP -> sang Phase 3: tốc độ x1.30, sát thương x1.25 của chỉ số gốc (không nhân dồn)
+        boss.takeDamage(boss.getMaxHp() * 0.30, ctx);
+        assertTrue(boss.getCurrentPhase() == 3, "Boss <= 30% HP phai sang Phase 3");
+        assertClose(boss.getBaseSpeed(), p1Speed * 1.30, 1e-6, "Phase 3 toc do phai la x1.30 chi so goc");
+        assertClose(boss.getDamage(), p1Damage * 1.25, 1e-6, "Phase 3 sat thuong phai la x1.25 chi so goc");
+
+        // Đợi đủ 7.0s trong Phase 3 -> triệu hồi 3 RUNNER (Ice Wolf) và bắn tỏa 5 tia
+        boss.update(7.0, ctx);
+        assertTrue(ctx.minions.size() == 3, "Phase 3 sau 7s phai trieu hoi 3 RUNNER");
+        for (SummonedMinion minion : ctx.minions) {
+            assertTrue(minion.type == MonsterType.RUNNER, "Minion Phase 3 phai la RUNNER");
+        }
+        assertTrue(ctx.projectiles.size() >= 5, "Boss Phase 3 phai ban 5 vien dan toa");
+
+        // Kịch bản nhảy cóc: 1 đòn đưa Boss mới từ 100% xuống 25% HP -> nhảy thẳng Phase 3 với hệ số gốc
+        MockMonsterContext jumpCtx = new MockMonsterContext();
+        jumpCtx.targetX = 150.0;
+        BossMonster jumpedBoss = (BossMonster) MonsterFactory.create(MonsterType.FROST_BOSS, 0.0, 0.0, 1);
+        jumpedBoss.takeDamage(jumpedBoss.getMaxHp() * 0.75, jumpCtx);
+        assertTrue(jumpedBoss.getCurrentPhase() == 3, "1 don tu >60% xuong <30% phai vao thang Phase 3");
+        assertClose(jumpedBoss.getBaseSpeed(), p1Speed * 1.30, 1e-6, "Nhay coc Phase 3 phai giu he so x1.30 goc");
+        assertClose(jumpedBoss.getDamage(), p1Damage * 1.25, 1e-6, "Nhay coc Phase 3 phai giu he so x1.25 goc");
+        System.out.println("[PASS] 6. BossMonster 3-phase transition, periodic summons & direct Phase 3 skip");
     }
 
     private static void testKillCallbackFiresOnce() {
@@ -575,10 +617,11 @@ public class MonsterSystemTest {
         WaveSpawner spawner = new WaveSpawner(null, new Random(42L));
         List<Monster> enemies = new ArrayList<>();
 
-        // Chạy 30 bước mỗi bước 0.5s (tổng 15s trong Wave 1, maxAlive=12)
+        // Chạy 30 bước mỗi bước 0.5s (tổng 15s trong Wave 1, maxAlive=12, 100% CHASER)
         for (int i = 0; i < 30; i++) {
             List<Monster> newlySpawned = spawner.updateAndAppend(0.5, enemies, ctx);
             for (Monster m : newlySpawned) {
+                assertTrue(m.getType() == MonsterType.CHASER, "Wave 1 chi duoc sinh CHASER theo waves.csv");
                 assertTrue(!wall.overlaps(m), "Quai moi sinh khong duoc de len tuong");
                 assertTrue(!rock.overlaps(m), "Quai moi sinh khong duoc de len tang da");
                 assertTrue(!m.overlapsCircle(ctx.targetX, ctx.targetY, ctx.targetRadius),
@@ -607,11 +650,22 @@ public class MonsterSystemTest {
         WaveSpawner spawner = new WaveSpawner(null, new Random(7L));
         List<Monster> enemies = new ArrayList<>();
 
-        // Wave 1 (25s) + Wave 2 (30s) = 55s -> bước sang Wave 3 (có FROST_BOSS)
-        // Chạy 56 giây (112 bước x 0.5s), cứ mỗi lượt xóa bớt quái thường để maxAlive không chặn sinh mới
+        // Kiểm tra các mốc của waves.csv: 45s (Wave 2), 100s (Wave 3), 175s (Wave 4, spawn_count=2), 260s (Wave 5 + Winter Lord 1 lần)
         int bossCount = 0;
-        for (int i = 0; i < 112; i++) {
+        int wave2TickCount = 0;
+        int wave3TickCount = 0;
+        int maxSpawnPerStepInWave4 = 0;
+
+        // Chạy tới 320s (640 bước x 0.5s) để đi qua cả Wave 5 (260s+)
+        for (int i = 0; i < 640; i++) {
             List<Monster> spawned = spawner.update(0.5, enemies, ctx);
+            if (spawner.getCurrentWave() == 2) {
+                wave2TickCount++;
+            } else if (spawner.getCurrentWave() == 3) {
+                wave3TickCount++;
+            } else if (spawner.getCurrentWave() == 4) {
+                maxSpawnPerStepInWave4 = Math.max(maxSpawnPerStepInWave4, spawned.size());
+            }
             for (Monster m : spawned) {
                 if (m.getType() == MonsterType.FROST_BOSS) {
                     bossCount++;
@@ -623,10 +677,13 @@ public class MonsterSystemTest {
             }
         }
 
-        assertTrue(spawner.getCurrentWave() == 3, "Sau 56s phai dang o Wave 3 (actual=" + spawner.getCurrentWave() + ")");
-        assertTrue(bossCount == 1, "Wave 3 phai sinh dung 1 FROST_BOSS (actual=" + bossCount + ")");
-        assertTrue(spawner.isBossSpawnedForCurrentWave(), "Co bao da sinh Boss Wave 3 phai bat");
-        System.out.println("[PASS] 17. WaveSpawner time progression & Wave 3 Boss spawn");
+        assertTrue(wave2TickCount > 0 && wave3TickCount > 0, "Phai di qua cac moc Wave 2 (45s) va Wave 3 (100s)");
+        assertTrue(maxSpawnPerStepInWave4 == 2, "Wave 4 phai sinh toi da spawn_count=2 quai/nhip");
+        assertTrue(spawner.getCurrentWave() == 5,
+                "Sau 260s (ke ca qua 320s) phai dung thong so Wave 5 (actual=" + spawner.getCurrentWave() + ")");
+        assertTrue(bossCount == 1, "Moi luot chi sinh dung 1 FROST_BOSS o Wave 5 (actual=" + bossCount + ")");
+        assertTrue(spawner.isBossSpawnedInRun(), "Co bao da sinh Boss trong luot phai bat");
+        System.out.println("[PASS] 17. WaveSpawner time progression (0/45/100/175/260s), spawn_count & Wave 5 Boss");
     }
 
     private static void testWaveSpawnerResetAndRoguelikeVariance() {
@@ -641,18 +698,20 @@ public class MonsterSystemTest {
 
         WaveSpawner spawner = new WaveSpawner();
         List<Monster> run1 = new ArrayList<>();
-        for (int i = 0; i < 60; i++) {
+        // Chạy 48s (96 x 0.5s) để vượt mốc 45s sang Wave 2
+        for (int i = 0; i < 96; i++) {
             spawner.updateAndAppend(0.5, run1, ctx);
         }
-        assertTrue(spawner.getCurrentWave() >= 2, "Luot 1 da tien sang Wave >= 2");
-        assertTrue(spawner.getTotalElapsedTime() > 25.0, "elapsed_time phai > 25s");
+        assertTrue(spawner.getCurrentWave() >= 2, "Luot 1 sau 48s phai tien sang Wave >= 2");
+        assertTrue(spawner.getTotalElapsedTime() > 45.0, "elapsed_time phai > 45s");
 
         // Reset khi thua và bắt đầu lượt mới
         spawner.reset();
         assertTrue(spawner.getCurrentWave() == 1, "Sau reset() phai ve Wave 1");
         assertClose(spawner.getTotalElapsedTime(), 0.0, 1e-6, "Sau reset() totalElapsedTime phai = 0");
         assertClose(spawner.getWaveElapsedTime(), 0.0, 1e-6, "Sau reset() waveElapsedTime phai = 0");
-        assertTrue(!spawner.isBossSpawnedForCurrentWave(), "Sau reset() co Boss phai ve false");
+        assertTrue(!spawner.isBossSpawnedForCurrentWave(), "Sau reset() co Boss wave phai ve false");
+        assertTrue(!spawner.isBossSpawnedInRun(), "Sau reset() co Boss trong luot phai ve false");
 
         List<Monster> run2 = spawner.update(0.1, new ArrayList<>(), ctx);
         assertTrue(run2.size() == 1, "Luot moi phai sinh quai ngay lai tu dau");
@@ -793,6 +852,52 @@ public class MonsterSystemTest {
         spawner.reset();
         assertTrue(spawner.update(0.1, new ArrayList<>(), ctx).size() == 2, "Sau reset() phai sinh lai 2 quai");
         System.out.println("[PASS] 21. GuardZone leash return & WaveSpawner.reset() rearms zones");
+    }
+
+    private static void testSpriteAnimationAndManifestAlignment() {
+        MonsterRenderer renderer = new MonsterRenderer();
+        for (MonsterType type : MonsterType.values()) {
+            assertTrue(renderer.getLoadedFrameCount(type) == 4,
+                    "Sprite " + type + " phai cat dung 4 frame theo manifest.csv");
+        }
+
+        MockMonsterContext ctx = new MockMonsterContext();
+        ctx.targetX = 300.0;
+        ctx.targetY = 100.0;
+        Monster chaser = MonsterFactory.create(MonsterType.CHASER, 100.0, 100.0, 1);
+
+        // Lúc đứng yên: dùng frame 0 (Idle)
+        assertTrue(!chaser.isMoving(), "Quai moi tao chua di chuyen");
+        assertTrue(renderer.pickFrameIndex(chaser, 4) == 0, "Luc dung yen phai dung frame 0 (Idle)");
+
+        // Di chuyển sang phải theo chuỗi 1 -> 0 -> 2 -> 0
+        double stepDt = MonsterRenderer.FRAME_DURATION_SEC;
+        chaser.update(0.02, ctx);
+        assertTrue(chaser.isMoving(), "Khi duoi theo Player quai phai dang di chuyen");
+        assertTrue(chaser.isFacingRight(), "Di sang phai phai quay mat sang phai");
+        assertTrue(renderer.pickFrameIndex(chaser, 4) == 1, "Buoc dau cua walk cycle phai la frame 1 (Step A)");
+
+        chaser.update(stepDt, ctx);
+        assertTrue(renderer.pickFrameIndex(chaser, 4) == 0, "Buoc thu 2 cua walk cycle phai la frame 0 (Idle)");
+
+        chaser.update(stepDt, ctx);
+        assertTrue(renderer.pickFrameIndex(chaser, 4) == 2, "Buoc thu 3 cua walk cycle phai la frame 2 (Step B)");
+
+        chaser.update(stepDt, ctx);
+        assertTrue(renderer.pickFrameIndex(chaser, 4) == 0, "Buoc thu 4 cua walk cycle phai la frame 0 (Idle)");
+
+        // Quay đầu sang trái + trúng đòn hiện frame 3 (Hit) rồi tắt sau hitFlashTimer
+        ctx.targetX = -500.0;
+        chaser.update(0.05, ctx);
+        assertTrue(!chaser.isFacingRight(), "Di sang trai phai quay mat sang trai");
+
+        chaser.takeDamage(5.0, ctx);
+        assertTrue(chaser.isHitFlashing(), "Sau khi trung don phai bat hitFlashTimer");
+        assertTrue(renderer.pickFrameIndex(chaser, 4) == 3, "Khi dang nhay trung don phai dung frame 3 (Hit)");
+
+        chaser.update(0.20, ctx);
+        assertTrue(!chaser.isHitFlashing(), "Het thoi gian nhay do phai tat hitFlash");
+        System.out.println("[PASS] 22. Sprite animation 4-frame manifest, walk cycle 1->0->2->0 & hit frame");
     }
 
     private static void assertTrue(boolean condition, String message) {
