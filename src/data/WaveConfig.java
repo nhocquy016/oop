@@ -33,7 +33,6 @@ public final class WaveConfig {
     private final int waveNumber;
     private final double durationSeconds;
     private final double spawnIntervalSeconds;
-    private final int spawnCount;
     private final int maxAlive;
     private final MonsterType bossType;
     private final List<SpawnEntry> spawnPool;
@@ -46,19 +45,7 @@ public final class WaveConfig {
             int maxAlive,
             MonsterType bossType,
             List<SpawnEntry> spawnPool) {
-        this(waveNumber, durationSeconds, spawnIntervalSeconds, 1, maxAlive, bossType, spawnPool);
-    }
-
-    public WaveConfig(
-            int waveNumber,
-            double durationSeconds,
-            double spawnIntervalSeconds,
-            int spawnCount,
-            int maxAlive,
-            MonsterType bossType,
-            List<SpawnEntry> spawnPool) {
-        if (waveNumber < 1 || durationSeconds <= 0.0 || spawnIntervalSeconds <= 0.0
-                || spawnCount < 1 || maxAlive < 1) {
+        if (waveNumber < 1 || durationSeconds <= 0.0 || spawnIntervalSeconds <= 0.0 || maxAlive < 1) {
             throw new IllegalArgumentException("Tham so WaveConfig khong hop le cho wave " + waveNumber);
         }
         if (spawnPool == null || spawnPool.isEmpty()) {
@@ -67,7 +54,6 @@ public final class WaveConfig {
         this.waveNumber = waveNumber;
         this.durationSeconds = durationSeconds;
         this.spawnIntervalSeconds = spawnIntervalSeconds;
-        this.spawnCount = spawnCount;
         this.maxAlive = maxAlive;
         this.bossType = bossType;
         this.spawnPool = Collections.unmodifiableList(new ArrayList<>(spawnPool));
@@ -92,47 +78,45 @@ public final class WaveConfig {
         return spawnPool.get(spawnPool.size() - 1).getType();
     }
 
-    // Lấy cấu hình mặc định cho từng wave — đồng bộ hoàn toàn theo src/data/waves.csv (0s, 45s, 100s, 175s, 260s)
+    // Lấy cấu hình mặc định cho từng wave (wave 1-3 thiết kế sẵn, từ wave 4 tự tăng độ khó và mỗi 3 wave ra 1 Boss)
     public static WaveConfig forWave(int wave) {
         int safeWave = Math.max(1, wave);
         List<SpawnEntry> pool = new ArrayList<>();
 
         if (safeWave == 1) {
-            // Wave 1 (0s -> 45s): 100% Frost Walker
-            pool.add(new SpawnEntry(MonsterType.CHASER, 100));
-            return new WaveConfig(1, 45.0, 1.55, 1, 12, null, pool);
+            pool.add(new SpawnEntry(MonsterType.CHASER, 70));
+            pool.add(new SpawnEntry(MonsterType.RUNNER, 30));
+            return new WaveConfig(1, 25.0, 1.5, 12, null, pool);
         }
 
         if (safeWave == 2) {
-            // Wave 2 (45s -> 100s): thêm Ice Wolf (20%)
-            pool.add(new SpawnEntry(MonsterType.CHASER, 80));
-            pool.add(new SpawnEntry(MonsterType.RUNNER, 20));
-            return new WaveConfig(2, 55.0, 1.40, 1, 18, null, pool);
+            pool.add(new SpawnEntry(MonsterType.CHASER, 45));
+            pool.add(new SpawnEntry(MonsterType.RUNNER, 35));
+            pool.add(new SpawnEntry(MonsterType.TANK, 10));
+            pool.add(new SpawnEntry(MonsterType.RANGED, 10));
+            return new WaveConfig(2, 30.0, 1.2, 18, null, pool);
         }
 
         if (safeWave == 3) {
-            // Wave 3 (100s -> 175s): thêm Snow Golem (13%)
-            pool.add(new SpawnEntry(MonsterType.CHASER, 65));
-            pool.add(new SpawnEntry(MonsterType.RUNNER, 22));
-            pool.add(new SpawnEntry(MonsterType.TANK, 13));
-            return new WaveConfig(3, 75.0, 1.30, 1, 24, null, pool);
-        }
-
-        if (safeWave == 4) {
-            // Wave 4 (175s -> 260s): thêm Ice Mage (10%), sinh 2 con mỗi nhịp
-            pool.add(new SpawnEntry(MonsterType.CHASER, 53));
-            pool.add(new SpawnEntry(MonsterType.RUNNER, 22));
+            pool.add(new SpawnEntry(MonsterType.CHASER, 30));
+            pool.add(new SpawnEntry(MonsterType.RUNNER, 35));
             pool.add(new SpawnEntry(MonsterType.TANK, 15));
-            pool.add(new SpawnEntry(MonsterType.RANGED, 10));
-            return new WaveConfig(4, 85.0, 1.90, 2, 32, null, pool);
+            pool.add(new SpawnEntry(MonsterType.RANGED, 20));
+            return new WaveConfig(3, 35.0, 1.0, 24, MonsterType.FROST_BOSS, pool);
         }
 
-        // Wave 5 trở đi (từ 260s tới hết lượt): thêm Winter Lord (1 lần mỗi lượt), giữ nguyên nhịp Wave 5
-        pool.add(new SpawnEntry(MonsterType.CHASER, 46));
-        pool.add(new SpawnEntry(MonsterType.RUNNER, 22));
-        pool.add(new SpawnEntry(MonsterType.TANK, 17));
-        pool.add(new SpawnEntry(MonsterType.RANGED, 15));
-        return new WaveConfig(5, 60.0, 1.55, 2, 40, MonsterType.FROST_BOSS, pool);
+        // Từ Wave 4 trở đi: tăng độ khó tuyến tính có giới hạn sàn để luôn chơi được
+        int extra = safeWave - 3;
+        double duration = 35.0 + Math.min(15.0, extra * 2.5);
+        double interval = Math.max(0.45, 1.0 - extra * 0.08);
+        int maxAlive = Math.min(60, 24 + extra * 5);
+        MonsterType boss = (safeWave % 3 == 0) ? MonsterType.FROST_BOSS : null;
+
+        pool.add(new SpawnEntry(MonsterType.CHASER, 25));
+        pool.add(new SpawnEntry(MonsterType.RUNNER, 35));
+        pool.add(new SpawnEntry(MonsterType.TANK, 20));
+        pool.add(new SpawnEntry(MonsterType.RANGED, 20));
+        return new WaveConfig(safeWave, duration, interval, maxAlive, boss, pool);
     }
 
     public int getWaveNumber() {
@@ -145,10 +129,6 @@ public final class WaveConfig {
 
     public double getSpawnIntervalSeconds() {
         return spawnIntervalSeconds;
-    }
-
-    public int getSpawnCount() {
-        return spawnCount;
     }
 
     public int getMaxAlive() {

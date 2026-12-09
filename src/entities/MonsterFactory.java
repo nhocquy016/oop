@@ -31,14 +31,13 @@ public final class MonsterFactory {
                 );
 
             case RANGED:
-                // Giữ cự ly trong tầm bắn 210px và bắn ember_bolt tốc độ 235 px/s theo enemies.csv
                 return new Monster(
                         type,
                         x,
                         y,
                         scaledStats,
-                        new KeepDistanceMovement(140.0, 200.0),
-                        new RangedAttack(235.0, 5.0)
+                        new KeepDistanceMovement(150.0, 230.0),
+                        new RangedAttack(240.0, 5.0)
                 );
 
             case FROST_BOSS:
