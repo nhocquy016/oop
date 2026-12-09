@@ -1,6 +1,22 @@
-/bin/
+# Compiled Java files & build folders
 *.class
 *.jar
-/previews/
+out/
+bin/
+target/
+build/
 /sources.txt
+/previews/
+
+# IDE & editor local metadata
+.idea/
+*.iml
+.classpath
+.project
+.settings/
 .metadata/
+
+# OS & temporary files
+.DS_Store
+Thumbs.db
+*.log

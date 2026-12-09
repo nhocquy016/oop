@@ -1,0 +1,4 @@
+boss_id,phase,enter_hp_ratio,damage_mult,speed_mult,summon_type,summon_count,summon_interval_s
+FROST_BOSS,1,1.00,1.00,1.00,,0,
+FROST_BOSS,2,0.60,1.12,1.15,CHASER,2,9.00
+FROST_BOSS,3,0.30,1.25,1.30,RUNNER,3,7.00
