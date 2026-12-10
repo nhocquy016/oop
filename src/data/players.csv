@@ -1,4 +1,4 @@
-id,sprite_id,starting_weapon_id,max_hp,speed_px_s,radius_px,damage_mult,attack_speed_mult,pickup_range_px
-svbk,svbk,snow_bolt,100,180,9,1.0,1.0,36
-knight,knight,snow_bolt,125,160,10,1.0,1.0,36
-villager,villager,snow_bolt,85,205,9,1.0,1.0,36
+id,sprite_id,starting_weapon_id,starting_melee_id,max_hp,speed_px_s,radius_px,damage_mult,attack_speed_mult,pickup_range_px
+svbk,svbk,snow_bolt,snow_sword,100,180,9,1.0,1.0,36
+knight,knight,frost_orb,frost_mace,125,160,10,1.0,1.0,36
+villager,villager,ice_shard,ice_dagger,85,205,9,1.0,1.0,36
