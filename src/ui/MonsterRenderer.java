@@ -19,7 +19,6 @@ import java.util.EnumMap;
 import java.util.Map;
 import javax.imageio.ImageIO;
 
-// Vẽ quái vật bằng Swing Graphics2D: ưu tiên load ảnh sprite trong assets/sprites/, chưa có thì vẽ hình tròn màu kèm thanh máu
 public class MonsterRenderer {
 
     private static final Color CHASER_COLOR = new Color(82, 114, 158);
@@ -50,7 +49,6 @@ public class MonsterRenderer {
         int r = Math.max(4, (int) Math.round(monster.getRadius()));
         int diameter = r * 2;
 
-        // 1. Vẽ thân quái: ưu tiên sprite PNG nếu đã có trong assets/sprites/, ngược lại vẽ hình tròn màu
         BufferedImage sprite = getOrLoadSprite(monster.getType());
         if (sprite != null) {
             int size = sprite.getHeight();
@@ -71,10 +69,8 @@ public class MonsterRenderer {
             g.setStroke(oldStroke);
         }
 
-        // 2. Vẽ vòng báo hiệu ứng trạng thái (Slow = xanh băng, Burn = cam lửa)
         renderStatusRings(g, monster, cx, cy, r);
 
-        // 3. Vẽ thanh máu & tên phía trên đầu quái
         if (monster instanceof BossMonster || monster.getHpRatio() < 1)
             renderHealthBarAndLabel(g, monster, cx, cy, r);
     }
@@ -103,21 +99,17 @@ public class MonsterRenderer {
         int barX = cx - barWidth / 2;
         int barY = cy - r - 12;
 
-        // Nền thanh máu
         g.setColor(new Color(20, 24, 33, 200));
         g.fillRect(barX, barY, barWidth, barHeight);
 
-        // Phần máu còn lại
         double ratio = Math.max(0.0, Math.min(1.0, monster.getHpRatio()));
         int fillWidth = (int) Math.round(barWidth * ratio);
         g.setColor(ratio > 0.5 ? new Color(34, 197, 94) : new Color(239, 68, 68));
         g.fillRect(barX, barY, fillWidth, barHeight);
 
-        // Viền thanh máu
         g.setColor(new Color(226, 232, 240));
         g.drawRect(barX, barY, barWidth, barHeight);
 
-        // Tên loại quái (thêm [PHASE 2] nếu là Boss đang cuồng nộ)
         String label = monster.getType().getDisplayName();
         if (monster instanceof BossMonster && ((BossMonster) monster).getCurrentPhase() >= 2) {
             label = label + " [" + ((BossMonster) monster).getCurrentPhase() + "]";
@@ -156,7 +148,6 @@ public class MonsterRenderer {
         }
     }
 
-    // Thử load ảnh 1 lần từ assets/sprites/ hoặc classpath rồi cache lại để khỏi đọc ổ cứng mỗi frame
     private BufferedImage getOrLoadSprite(MonsterType type) {
         if (Boolean.TRUE.equals(spriteLookupDone.get(type))) {
             return spriteCache.get(type);
@@ -166,7 +157,6 @@ public class MonsterRenderer {
         String fileName = "enemies/" + type.getSpriteFileName();
         BufferedImage loaded = null;
 
-        // Ưu tiên 1: đọc trực tiếp từ thư mục assets/sprites/ khi chạy ở local
         File localFile = new File("assets/sprites/" + fileName);
         if (localFile.isFile()) {
             try {
@@ -176,7 +166,6 @@ public class MonsterRenderer {
             }
         }
 
-        // Ưu tiên 2: đọc qua classpath (khi đóng gói JAR hoặc chạy kèm -cp "bin;assets")
         if (loaded == null) {
             try (InputStream stream = MonsterRenderer.class.getResourceAsStream("/sprites/" + fileName)) {
                 if (stream != null) {
